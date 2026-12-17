@@ -13,22 +13,7 @@ SUJETS_FILE = "sujets.txt"
 MAX_MB = 22.0  # Limite Gmail = 25 Mo (on garde une marge)
 
 
-def format_sources(sources):
-    if not sources:
-        return "Aucune source externe retournée pour cette exécution."
-    lines = []
-    for s in sources:
-        if isinstance(s, dict):
-            title = s.get("title", "Source")
-            url = s.get("url", "")
-            lines.append(f"- {title}: {url}" if url else f"- {title}")
-        else:
-            lines.append(f"- {str(s)}")
-    return "\n".join(lines)
-
-
 def ensure_under_limit(input_path):
-    """Compresse légèrement uniquement si la vidéo dépasse 22 Mo."""
     size_mb = os.path.getsize(input_path) / (1024 * 1024)
     print(f"Taille vidéo originale : {size_mb:.2f} Mo")
     if size_mb <= MAX_MB:
@@ -66,17 +51,19 @@ def main():
         data = json.load(f)
 
     send_path = ensure_under_limit(VIDEO_PATH)
-    sources_lines = format_sources(data.get("sources", []))
+
+    title = data.get("title", "Nouvelle vidéo")
+    caption = data.get("caption", "")
 
     msg = EmailMessage()
-    msg["Subject"] = f"[LLAMA] {data.get('title', 'Nouvelle vidéo prête')}"
+    msg["Subject"] = f"[LLAMA] {title}"
     msg["From"] = GMAIL_USER
     msg["To"] = GMAIL_USER
     msg.set_content(
-        f"Nouvelle vidéo générée et prête à publier !\n\n"
-        f"TITRE : {data.get('title', '')}\n\n"
-        f"CAPTION :\n{data.get('caption', '')}\n\n"
-        f"SOURCES VÉRIFIÉES :\n{sources_lines}\n"
+        f"=== TITRE (à copier-coller) ===\n"
+        f"{title}\n\n"
+        f"=== DESCRIPTION + HASHTAGS (à copier-coller) ===\n"
+        f"{caption}\n"
     )
 
     with open(send_path, "rb") as f:
