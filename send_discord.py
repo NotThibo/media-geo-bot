@@ -7,6 +7,21 @@ VIDEO_PATH = "out/video_finale.mp4"
 DATA_PATH = "public/data.json"
 SUJETS_FILE = "sujets.txt"
 
+
+def format_sources(sources):
+    if not sources:
+        return "Aucune source externe retournée pour cette exécution."
+    lines = []
+    for s in sources:
+        if isinstance(s, dict):
+            title = s.get("title", "Source")
+            url = s.get("url", "")
+            lines.append(f"- {title}: {url}" if url else f"- {title}")
+        else:
+            lines.append(f"- {str(s)}")
+    return "\n".join(lines)
+
+
 def main():
     if not DISCORD_WEBHOOK:
         print("DISCORD_WEBHOOK missing.")
@@ -15,10 +30,10 @@ def main():
     with open(DATA_PATH, "r", encoding="utf-8") as f:
         data = json.load(f)
 
-    sources_lines = "\n".join([f"- {s['title']}: {s['url']}" for s in data.get("sources", [])])
+    sources_lines = format_sources(data.get("sources", []))
     message = (
-        f"🎬 **{data['title']}**\n\n"
-        f"**Caption (prête à poster) :**\n{data['caption']}\n\n"
+        f"🎬 **{data.get('title', 'Nouvelle vidéo')}**\n\n"
+        f"**Caption (prête à poster) :**\n{data.get('caption', '')}\n\n"
         f"**Sources vérifiées (à épingler en commentaire) :**\n{sources_lines}"
     )
 
@@ -44,6 +59,7 @@ def main():
                     removed = True
                     continue
                 f.write(line)
+
 
 if __name__ == "__main__":
     main()
