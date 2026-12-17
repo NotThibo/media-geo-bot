@@ -204,13 +204,19 @@ def get_duration(mp3_path):
 
 
 def download_image(image_prompt, out_path):
+    """Télécharge l'illustration via Pollinations.ai sans planter en cas d'erreur 402/429."""
     full_prompt = STYLE_PREFIX + image_prompt
     encoded = urllib.parse.quote(full_prompt)
-    url = f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&nologo=true&enhance=true"
-    r = requests.get(url, timeout=90)
-    r.raise_for_status()
-    with open(out_path, "wb") as f:
-        f.write(r.content)
+    url = f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&nologo=true"
+    try:
+        r = requests.get(url, timeout=60)
+        r.raise_for_status()
+        with open(out_path, "wb") as f:
+            f.write(r.content)
+        return True
+    except Exception as e:
+        print(f"Image non générée ({e}). Fallback sur fond motion design propre.")
+        return False
 
 
 def main():
@@ -232,36 +238,4 @@ def main():
     current_time = 0.0
     for i, scene in enumerate(data["scenes"]):
         print(f"Preparing scene {i+1}/{len(data['scenes'])} ({scene['type']})...")
-        audio_filename = f"audio_{i}.mp3"
-        audio_path = os.path.join(PUBLIC_DIR, audio_filename)
-
-        words = asyncio.run(generate_scene_audio_with_retry(scene["narration"], audio_path))
-        duration = get_duration(audio_path) + 0.15
-
-        scene["audioFile"] = audio_filename
-        scene["start"] = round(current_time, 3)
-        scene["duration"] = round(duration, 3)
-        scene["words"] = words
-        current_time += duration
-
-        if scene["type"] == "visual":
-            img_filename = f"visual_{i}.jpg"
-            img_path = os.path.join(PUBLIC_DIR, img_filename)
-            download_image(scene["image_prompt"], img_path)
-            scene["imageFile"] = img_filename
-
-        time.sleep(2)
-
-    # Ajoute 2.5s à la fin pour la signature du média + les sources vérifiées
-    data["outroDuration"] = 2.5
-    data["totalDuration"] = round(current_time + data["outroDuration"], 3)
-
-    data_path = os.path.join(PUBLIC_DIR, "data.json")
-    with open(data_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-    print(f"Done! Total duration: {data['totalDuration']}s -> {data_path}")
-
-
-if __name__ == "__main__":
-    main()
+        audio_filename =
