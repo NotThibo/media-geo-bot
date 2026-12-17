@@ -24,11 +24,11 @@ VOICES_MAIN = [
     "en-US-AndrewMultilingualNeural",
     "en-US-ChristopherNeural",
 ]
-# 2e voix féminine (Sidekick qui pose les questions)
+# 2e voix féminine naturelle (nouvelle génération Multilingual)
 VOICES_SIDEKICK = [
-    "en-US-AriaNeural",
-    "en-US-JennyNeural",
     "en-US-EmmaMultilingualNeural",
+    "en-US-AvaMultilingualNeural",
+    "en-US-JennyNeural",
 ]
 VOICE_RATE = "+10%"
 # ==================================================================
