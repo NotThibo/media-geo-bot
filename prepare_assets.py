@@ -8,7 +8,7 @@ import requests
 import edge_tts
 from google import genai
 from google.genai import types
-from google.genai.errors import ClientError
+from google.genai.errors import ClientError, ServerError
 
 # ================= IDENTITÉ DU MÉDIA =================
 MEDIA_NAME = "SIGNAL"          # Change par le nom de ton média
@@ -19,6 +19,7 @@ VOICE_RATE = "+10%"
 
 SUJETS_FILE = "sujets.txt"
 PUBLIC_DIR = "public"
+MODEL_NAME = "gemini-3.5-flash-lite"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
 # Charte graphique verrouillée pour les rares scènes illustrées (~30%)
@@ -28,6 +29,30 @@ STYLE_PREFIX = (
     "clean geometric shapes, subtle film grain texture, vertical 9:16 composition, "
     "no text, no words, no letters, no watermark. Scene: "
 )
+
+
+def call_gemini_with_retry(client, contents, config, max_retries=4):
+    """Réessaie automatiquement en cas de pic de demande (503) ou de limite temporaire (429)."""
+    for attempt in range(1, max_retries + 1):
+        try:
+            return client.models.generate_content(
+                model=MODEL_NAME,
+                contents=contents,
+                config=config,
+            )
+        except ServerError as e:
+            if attempt == max_retries:
+                raise
+            wait = 10 * attempt
+            print(f"Serveur Google saturé ({e}). Nouvelle tentative {attempt}/{max_retries} dans {wait}s...")
+            time.sleep(wait)
+        except ClientError as e:
+            if "429" in str(e) and attempt < max_retries:
+                wait = 15 * attempt
+                print(f"Quota temporaire atteint ({e}). Nouvelle tentative {attempt}/{max_retries} dans {wait}s...")
+                time.sleep(wait)
+            else:
+                raise
 
 
 def get_next_topic():
@@ -46,13 +71,14 @@ Provide verified key facts, numbers, dates, and major actors.
 Write a concise, strictly factual research brief with bullet points and exact figures.
 """
     try:
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+        response = call_gemini_with_retry(
+            client,
             contents=prompt,
             config=types.GenerateContentConfig(
                 tools=[types.Tool(google_search=types.GoogleSearch())],
                 temperature=0.2,
             ),
+            max_retries=2,
         )
         sources = []
         seen_urls = set()
@@ -67,11 +93,11 @@ Write a concise, strictly factual research brief with bullet points and exact fi
                         "url": web.uri,
                     })
         return response.text, sources[:3]
-    except ClientError as e:
+    except (ClientError, ServerError) as e:
         print(f"Google Search unavailable ({e}). Falling back to standard research brief...")
         time.sleep(5)
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+        response = call_gemini_with_retry(
+            client,
             contents=prompt,
             config=types.GenerateContentConfig(temperature=0.2),
         )
@@ -123,8 +149,8 @@ Return ONLY valid JSON matching this structure:
 }}
 """
     time.sleep(5)
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+    response = call_gemini_with_retry(
+        client,
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
