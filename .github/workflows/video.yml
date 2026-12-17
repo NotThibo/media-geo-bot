@@ -44,9 +44,10 @@ jobs:
           npx remotion browser ensure
           npm run build
 
-      - name: Send video & sources to Discord
+      - name: Send video & sources by Gmail
         env:
-          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: python send_discord.py
 
       - name: Remove completed topic from sujets.txt
