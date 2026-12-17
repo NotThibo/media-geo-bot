@@ -1,6 +1,9 @@
 import os
 import json
 import time
+import wave
+import math
+import struct
 import asyncio
 import subprocess
 import urllib.parse
@@ -14,11 +17,18 @@ from google.genai.errors import ClientError, ServerError
 MEDIA_NAME = "LLAMA"
 ACCENT_COLOR = "#FF7A59"       # Corail signature
 BG_COLOR = "#0B132B"           # Bleu marine profond
-VOICES = [
+
+# Voix principale (Lama Expert)
+VOICES_MAIN = [
     "en-US-BrianMultilingualNeural",
     "en-US-AndrewMultilingualNeural",
     "en-US-ChristopherNeural",
-    "en-US-GuyNeural",
+]
+# 2e voix féminine (Sidekick qui pose les questions)
+VOICES_SIDEKICK = [
+    "en-US-AriaNeural",
+    "en-US-JennyNeural",
+    "en-US-EmmaMultilingualNeural",
 ]
 VOICE_RATE = "+10%"
 # ==================================================================
@@ -34,6 +44,61 @@ STYLE_PREFIX = (
     "flat geometric shapes, high contrast, vertical 9:16 composition, "
     "no text, no words, no letters, no watermark. Subject: "
 )
+
+
+# ---------- Génération automatique de micro SFX (0 dépendance externe) ----------
+def generate_sfx_files(out_dir):
+    sample_rate = 44100
+
+    # 1. Pop discret (pour big_stat, press_card, list_point)
+    pop_path = os.path.join(out_dir, "sfx_pop.wav")
+    if not os.path.exists(pop_path):
+        dur = 0.09
+        n = int(sample_rate * dur)
+        with wave.open(pop_path, "w") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            for i in range(n):
+                t = i / sample_rate
+                freq = 280 + (620 - 280) * (t / dur)
+                env = math.sin(math.pi * (t / dur)) ** 1.5
+                val = int(env * 0.22 * 32767 * math.sin(2 * math.pi * freq * t))
+                wf.writeframes(struct.pack("<h", val))
+
+    # 2. Whoosh doux (transitions de scènes)
+    whoosh_path = os.path.join(out_dir, "sfx_whoosh.wav")
+    if not os.path.exists(whoosh_path):
+        dur = 0.16
+        n = int(sample_rate * dur)
+        with wave.open(whoosh_path, "w") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            for i in range(n):
+                t = i / sample_rate
+                freq = 120 + 40 * math.sin(math.pi * (t / dur))
+                env = math.sin(math.pi * (t / dur)) ** 2
+                # Mélange sinus grave + très léger bruit filtré simulé
+                wave_val = 0.6 * math.sin(2 * math.pi * freq * t) + 0.4 * math.sin(2 * math.pi * freq * 2.7 * t)
+                val = int(env * 0.14 * 32767 * wave_val)
+                wf.writeframes(struct.pack("<h", val))
+
+    # 3. Blip/Ding de question (bulle de la 2e voix féminine)
+    q_path = os.path.join(out_dir, "sfx_question.wav")
+    if not os.path.exists(q_path):
+        dur = 0.22
+        n = int(sample_rate * dur)
+        with wave.open(q_path, "w") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            for i in range(n):
+                t = i / sample_rate
+                freq = 587.33 if t < 0.09 else 880.0  # D5 -> A5
+                env = max(0.0, 1.0 - (t / dur)) ** 1.4
+                val = int(env * 0.2 * 32767 * math.sin(2 * math.pi * freq * t))
+                wf.writeframes(struct.pack("<h", val))
 
 
 def call_gemini_with_retry(client, contents, config, max_retries=4):
@@ -125,23 +190,27 @@ AVAILABLE SOURCES:
 {sources_text}
 
 STRICT RULES:
-- Editorial tone: sharp, rigorous on facts, but young, punchy, and conversational on form (like a smart friend explaining geopolitics, zero stiff TV news jargon).
-- Use natural spoken phrasing ("Here is the wild part", "Turns out", "Basically", "And that is the catch").
+- Editorial tone: sharp, rigorous on facts, but young, punchy, and conversational on form.
 - Assign a short "series" badge (2 words max, uppercase): e.g. "RESOURCE WAR", "TECH POWER", "SUPPLY CHAIN", "DATA BRIEF".
-- Provide a "ticker" string of 5-7 short uppercase keywords separated by " • " for the scrolling bottom news ticker (e.g. "CHIPS • EUV LIGHT • SUPPLY CHAIN • MONOPOLY • 2026 OUTLOOK").
+- Provide a "ticker" string of 5-7 short uppercase keywords separated by " • " for the scrolling bottom news ticker.
 - Split into **20 to 24 fast scenes** (each narration takes 5 to 8 seconds to speak).
+- **DUO VOICE RULE**:
+  - Include **2 to 3 "question" scenes** spoken by a curious female sidekick voice ("speaker": "sidekick").
+  - Keep "question" scenes SHORT and punchy (1 sentence, 3-5 seconds, e.g. "Wait, why can't anyone else just build this?", "Hold on, so how bad would a shutdown really be?").
+  - Place one right after the hook (scene 1 or 2) and 1-2 in the middle of the video to re-hook the viewer.
 - **VARIETY RULE**:
-  - Use **MAX 2 "press_card" scenes** in the entire video.
-  - Use **at least 2 "timeline" scenes**, **1 to 2 "quote" scenes**, **3 to 4 "big_stat" scenes**, **2 "comparison" scenes**, and **4 to 6 "visual" scenes**.
+  - Use **MAX 2 "press_card" scenes**.
+  - Use **at least 2 "timeline" scenes**, **1 to 2 "quote" scenes**, **3 to 4 "big_stat" scenes**, **2 "comparison" scenes**, and **3 to 4 "visual" scenes**.
 - Available scene "type" values and exact required fields:
   1. "hook": {{"type": "hook", "narration": "...", "headline": "Short 4-6 word punchy hook", "tag": "1-2 word badge"}}
-  2. "big_stat": {{"type": "big_stat", "narration": "...", "value": "90%", "label": "short explanation under 8 words", "context": "2-3 word context badge"}}
-  3. "comparison": {{"type": "comparison", "narration": "...", "leftLabel": "...", "leftValue": "...", "rightLabel": "...", "rightValue": "..."}}
-  4. "list_point": {{"type": "list_point", "narration": "...", "number": "01", "title": "Short title", "body": "One punchy line"}}
-  5. "press_card": {{"type": "press_card", "narration": "...", "source": "Bloomberg / Reuters / Official Report", "headline": "Short realistic headline summarizing the fact", "highlight": "Key 2-4 word stat or quote"}}
-  6. "timeline": {{"type": "timeline", "narration": "...", "title": "Short timeline title", "steps": [{{"year": "2019", "text": "Short event"}}, {{"year": "2022", "text": "Short event"}}, {{"year": "2026", "text": "Short event"}}]}}
-  7. "quote": {{"type": "quote", "narration": "...", "text": "Short punchy quote or key takeaway under 16 words", "author": "Role / Institution / Context"}}
-  8. "visual": {{"type": "visual", "narration": "...", "keyword": "1-3 WORDS", "image_prompt": "Very concrete, simple, recognizable object or scene, no real politician faces, no text"}}
+  2. "question": {{"type": "question", "speaker": "sidekick", "narration": "Short curious question?", "question": "Short 5-8 word question displayed in speech bubble", "tag": "QUICK Q"}}
+  3. "big_stat": {{"type": "big_stat", "narration": "...", "value": "90%", "label": "short explanation under 8 words", "context": "2-3 word context badge"}}
+  4. "comparison": {{"type": "comparison", "narration": "...", "leftLabel": "...", "leftValue": "...", "rightLabel": "...", "rightValue": "..."}}
+  5. "list_point": {{"type": "list_point", "narration": "...", "number": "01", "title": "Short title", "body": "One punchy line"}}
+  6. "press_card": {{"type": "press_card", "narration": "...", "source": "Bloomberg / Reuters / Official Report", "headline": "Short realistic headline summarizing the fact", "highlight": "Key 2-4 word stat or quote"}}
+  7. "timeline": {{"type": "timeline", "narration": "...", "title": "Short timeline title", "steps": [{{"year": "2019", "text": "Short event"}}, {{"year": "2022", "text": "Short event"}}, {{"year": "2026", "text": "Short event"}}]}}
+  8. "quote": {{"type": "quote", "narration": "...", "text": "Short punchy quote or key takeaway under 16 words", "author": "Role / Institution / Context"}}
+  9. "visual": {{"type": "visual", "narration": "...", "keyword": "1-3 WORDS", "image_prompt": "Very concrete, simple, recognizable object or scene, no real politician faces, no text"}}
 
 Scene 0 MUST be type "hook". Last scene should be a sharp takeaway or debate question.
 
@@ -171,10 +240,11 @@ Return ONLY valid JSON matching this structure:
     return json.loads(response.text)
 
 
-async def generate_scene_audio_with_retry(text, mp3_path):
+async def generate_scene_audio_with_retry(text, mp3_path, is_sidekick=False):
+    voices = VOICES_SIDEKICK if is_sidekick else VOICES_MAIN
     last_error = None
     for attempt in range(4):
-        voice = VOICES[attempt % len(VOICES)]
+        voice = voices[attempt % len(voices)]
         try:
             communicate = edge_tts.Communicate(text, voice, rate=VOICE_RATE)
             words = []
@@ -208,23 +278,29 @@ def get_duration(mp3_path):
     return round(float(res.stdout.strip()), 3)
 
 
-def download_image(image_prompt, out_path):
+def download_image(image_prompt, out_path, max_retries=3):
+    """Télécharge l'illustration avec 3 tentatives pour éviter les micro rate-limits."""
     full_prompt = STYLE_PREFIX + image_prompt
     encoded = urllib.parse.quote(full_prompt)
     url = f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&nologo=true"
-    try:
-        r = requests.get(url, timeout=60)
-        r.raise_for_status()
-        with open(out_path, "wb") as f:
-            f.write(r.content)
-        return True
-    except Exception as e:
-        print(f"Image non générée ({e}). Fallback sur schéma SVG animé.")
-        return False
+    for attempt in range(1, max_retries + 1):
+        try:
+            r = requests.get(url, timeout=60)
+            r.raise_for_status()
+            with open(out_path, "wb") as f:
+                f.write(r.content)
+            return True
+        except Exception as e:
+            print(f"Image tentative {attempt}/{max_retries} échouée ({e}).")
+            if attempt < max_retries:
+                time.sleep(4)
+    return False
 
 
 def main():
     os.makedirs(PUBLIC_DIR, exist_ok=True)
+    generate_sfx_files(PUBLIC_DIR)
+
     topic = get_next_topic()
     if not topic:
         print("No topic found in sujets.txt")
@@ -236,18 +312,24 @@ def main():
     research_brief, sources = research_topic(client, topic)
     print(f"Found {len(sources)} verified sources.")
 
-    print("Generating storyboard (~2m30, hyper-dynamic 2026)...")
+    print("Generating storyboard (~2m30, duo voix + SFX)...")
     data = generate_storyboard(client, topic, research_brief, sources)
 
     current_time = 0.0
     available_images = []
 
     for i, scene in enumerate(data["scenes"]):
-        print(f"Preparing scene {i+1}/{len(data['scenes'])} ({scene['type']})...")
+        is_sidekick = scene.get("type") == "question" or scene.get("speaker") == "sidekick"
+        role_label = "SIDEKICK" if is_sidekick else "MAIN"
+        print(f"Preparing scene {i+1}/{len(data['scenes'])} ({scene['type']} - {role_label})...")
         audio_filename = f"audio_{i}.mp3"
         audio_path = os.path.join(PUBLIC_DIR, audio_filename)
 
-        words = asyncio.run(generate_scene_audio_with_retry(scene["narration"], audio_path))
+        words = asyncio.run(
+            generate_scene_audio_with_retry(
+                scene["narration"], audio_path, is_sidekick=is_sidekick
+            )
+        )
         duration = get_duration(audio_path) + 0.12
 
         if not words and scene.get("narration"):
@@ -263,6 +345,7 @@ def main():
         scene["duration"] = round(duration, 3)
         scene["words"] = words
         scene["fallbackVariant"] = i % 3
+        scene["speaker"] = "sidekick" if is_sidekick else "main"
         current_time += duration
 
         if scene["type"] == "visual":
@@ -275,10 +358,14 @@ def main():
 
         time.sleep(2)
 
+    # Zéro trou : si une scène 'visual' n'a pas d'image, on réutilise une vraie image existante
     if available_images:
         for i, scene in enumerate(data["scenes"]):
             if not scene.get("imageFile"):
-                scene["bgImageFile"] = available_images[i % len(available_images)]
+                reused = available_images[i % len(available_images)]
+                scene["bgImageFile"] = reused
+                if scene["type"] == "visual":
+                    scene["imageFile"] = reused
 
     data["outroDuration"] = 3.0
     data["totalDuration"] = round(current_time + data["outroDuration"], 3)
