@@ -31,6 +31,7 @@ VOICES_SIDEKICK = [
     "en-US-JennyNeural",
 ]
 VOICE_RATE = "+10%"
+OUTRO_TEXT = "Follow for more hidden tech and geopolitics. See you in the next brief."
 # ==================================================================
 
 SUJETS_FILE = "sujets.txt"
@@ -192,7 +193,7 @@ STRICT RULES:
 - Editorial tone: sharp, rigorous on facts, but young, punchy, and conversational on form.
 - **RETENTION RULE**:
   - Open with a shocking, counter-intuitive claim in Scene 0 (no slow "Hello" or "In this video").
-  - Include a subtle re-hook every 30-35 seconds ("Here's the part nobody talks about...", "But it gets worse...", "And that's when everything changed.").
+  - Include natural mid-video tension shifts every 30-35 seconds ("Here's the part nobody talks about...", "But it gets worse...", "And that's when everything changed.").
   - End with a polarizing debate question to drive comments.
 - **TITLE & DESCRIPTION RULE**:
   - "title": A click-worthy, high-curiosity, bold hook under 60 characters (e.g. "99% of the Internet Runs Through This Fragile Wire", "One Tiny Island Holds the Entire World Hostage"). Do NOT make it boring or academic.
@@ -203,7 +204,7 @@ STRICT RULES:
 - **DUO VOICE RULE**:
   - Include **2 to 3 "question" scenes** spoken by a curious female sidekick voice ("speaker": "sidekick").
   - Keep "question" scenes SHORT and punchy (1 sentence, 3-5 seconds).
-  - Place one right after the hook (scene 1 or 2) and 1-2 in the middle of the video to re-hook the viewer.
+  - For the "tag" field on "question" scenes, use ONLY natural editorial labels like "QUICK Q", "WAIT A SEC", or "KEY QUESTION" (NEVER write meta words like "RE-HOOK").
 - **VARIETY RULE**:
   - Use **MAX 2 "press_card" scenes**.
   - Use **at least 2 "timeline" scenes**, **1 to 2 "quote" scenes**, **3 to 4 "big_stat" scenes**, **2 "comparison" scenes**, and **3 to 4 "visual" scenes**.
@@ -317,7 +318,7 @@ def main():
     research_brief, sources = research_topic(client, topic)
     print(f"Found {len(sources)} verified sources.")
 
-    print("Generating storyboard (~2m30, duo voix + SFX + retention)...")
+    print("Generating storyboard (~2m30, duo voix + SFX + outro)...")
     data = generate_storyboard(client, topic, research_brief, sources)
 
     current_time = 0.0
@@ -371,7 +372,15 @@ def main():
                 if scene["type"] == "visual":
                     scene["imageFile"] = reused
 
-    data["outroDuration"] = 3.0
+    # Génération de la voix off de fin ("Follow for more hidden tech and geopolitics...")
+    print("Preparing outro audio...")
+    outro_audio_filename = "audio_outro.mp3"
+    outro_audio_path = os.path.join(PUBLIC_DIR, outro_audio_filename)
+    asyncio.run(generate_scene_audio_with_retry(OUTRO_TEXT, outro_audio_path, is_sidekick=False))
+    outro_dur = max(get_duration(outro_audio_path) + 0.6, 3.8)
+
+    data["outroAudioFile"] = outro_audio_filename
+    data["outroDuration"] = round(outro_dur, 3)
     data["totalDuration"] = round(current_time + data["outroDuration"], 3)
 
     data_path = os.path.join(PUBLIC_DIR, "data.json")
