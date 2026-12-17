@@ -13,7 +13,12 @@ from google.genai.errors import ClientError, ServerError
 # ================= IDENTITÉ DU MÉDIA =================
 MEDIA_NAME = "SIGNAL"          # Change par le nom de ton média
 ACCENT_COLOR = "#FFE600"       # Couleur signature (ex: #FFE600 jaune, #FF2E2E rouge)
-VOICE = "en-US-AndrewNeural"   # Voix anglaise posée, nerveuse et reconnaissable
+VOICES = [
+    "en-US-AndrewNeural",
+    "en-US-ChristopherNeural",
+    "en-US-EricNeural",
+    "en-US-GuyNeural",
+]
 VOICE_RATE = "+10%"
 # =====================================================
 
@@ -160,22 +165,33 @@ Return ONLY valid JSON matching this structure:
     return json.loads(response.text)
 
 
-async def generate_scene_audio(text, mp3_path):
-    communicate = edge_tts.Communicate(text, VOICE, rate=VOICE_RATE)
-    words = []
-    with open(mp3_path, "wb") as f:
-        async for chunk in communicate.stream():
-            if chunk["type"] == "audio":
-                f.write(chunk["data"])
-            elif chunk["type"] == "WordBoundary":
-                start_sec = chunk["offset"] / 10_000_000
-                dur_sec = chunk["duration"] / 10_000_000
-                words.append({
-                    "word": chunk["text"],
-                    "start": round(start_sec, 3),
-                    "end": round(start_sec + dur_sec, 3),
-                })
-    return words
+async def generate_scene_audio_with_retry(text, mp3_path):
+    """Génère le MP3 avec retry automatique et changement de voix en cas de coupure."""
+    last_error = None
+    for attempt in range(4):
+        voice = VOICES[attempt % len(VOICES)]
+        try:
+            communicate = edge_tts.Communicate(text, voice, rate=VOICE_RATE)
+            words = []
+            with open(mp3_path, "wb") as f:
+                async for chunk in communicate.stream():
+                    if chunk["type"] == "audio":
+                        f.write(chunk["data"])
+                    elif chunk["type"] == "WordBoundary":
+                        start_sec = chunk["offset"] / 10_000_000
+                        dur_sec = chunk["duration"] / 10_000_000
+                        words.append({
+                            "word": chunk["text"],
+                            "start": round(start_sec, 3),
+                            "end": round(start_sec + dur_sec, 3),
+                        })
+            return words
+        except Exception as e:
+            last_error = e
+            wait = 5 * (attempt + 1)
+            print(f"edge-tts ({voice}) échoué : {e}. Nouvel essai dans {wait}s...")
+            await asyncio.sleep(wait)
+    raise last_error
 
 
 def get_duration(mp3_path):
@@ -219,7 +235,7 @@ def main():
         audio_filename = f"audio_{i}.mp3"
         audio_path = os.path.join(PUBLIC_DIR, audio_filename)
 
-        words = asyncio.run(generate_scene_audio(scene["narration"], audio_path))
+        words = asyncio.run(generate_scene_audio_with_retry(scene["narration"], audio_path))
         duration = get_duration(audio_path) + 0.15
 
         scene["audioFile"] = audio_filename
@@ -233,6 +249,8 @@ def main():
             img_path = os.path.join(PUBLIC_DIR, img_filename)
             download_image(scene["image_prompt"], img_path)
             scene["imageFile"] = img_filename
+
+        time.sleep(2)
 
     # Ajoute 2.5s à la fin pour la signature du média + les sources vérifiées
     data["outroDuration"] = 2.5
