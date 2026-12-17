@@ -61,26 +61,17 @@ const SidekickLlama: React.FC<{ size?: number }> = ({ size = 110 }) => (
     viewBox="0 0 16 16"
     style={{ imageRendering: "pixelated", transform: "scaleX(-1)" }}
   >
-    {/* Oreilles */}
     <rect x="4" y="1" width="1" height="2" fill="#FFE5DC" />
     <rect x="6" y="1" width="1" height="2" fill="#FFE5DC" />
-    {/* Petit casque / visière stylé */}
     <rect x="2.5" y="2.2" width="5.5" height="1.3" fill="#38BDF8" />
-    {/* Tête */}
     <rect x="3" y="3.5" width="5" height="3.5" fill={ACCENT} />
-    {/* Museau */}
     <rect x="2" y="5" width="2" height="2" fill="#FFE5DC" />
     <rect x="2" y="5" width="1" height="1" fill={BG} />
-    {/* Œil */}
     <rect x="4" y="4.2" width="1" height="1" fill={BG} />
-    {/* Cou */}
     <rect x="5" y="7" width="3" height="3" fill={ACCENT} />
-    {/* Foulard blanc */}
     <rect x="4.5" y="7.5" width="4" height="1.2" fill="#FFFFFF" />
-    {/* Corps */}
     <rect x="5" y="9" width="8" height="4" fill={ACCENT} />
     <rect x="13" y="10" width="1" height="2" fill="#E86040" />
-    {/* Pattes */}
     <rect x="6" y="13" width="1.5" height="2" fill="#FFE5DC" />
     <rect x="10.5" y="13" width="1.5" height="2" fill="#FFE5DC" />
   </svg>
@@ -476,7 +467,7 @@ const Subtitles: React.FC<{ words: any[]; isSidekick?: boolean }> = ({
   );
 };
 
-// ---------- NOUVEAU : Scène QUESTION (2e voix féminine + bulle animée) ----------
+// ---------- Scène QUESTION (2e voix féminine + bulle animée) ----------
 const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
   const { frame, enter, progress, breathe, floatY } = useSceneMotion(
     scene.duration
@@ -505,7 +496,6 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
           transform: `translateY(${floatY}px)`,
         }}
       >
-        {/* Bulle de dialogue blanche / cyan */}
         <div
           style={{
             position: "relative",
@@ -549,7 +539,6 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
           </div>
         </div>
 
-        {/* Triangle de la bulle */}
         <div
           style={{
             width: 0,
@@ -562,7 +551,6 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
           }}
         />
 
-        {/* Personnage Sidekick animé */}
         <div
           style={{
             display: "flex",
@@ -1189,31 +1177,74 @@ const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Outro Signature + Lama + Sources ----------
+// ---------- Outro Signature : Lama en gros plan + bulle + voix off ----------
 const OutroScene: React.FC = () => {
+  const frame = useCurrentFrame();
   const sources = data.sources || [];
+  const enter = spring({ frame, fps: FPS, config: { damping: 12, stiffness: 160 } });
+  const bob = Math.sin(frame / 6) * 8;
+  const isBlinking = frame % 70 > 64;
+
   return (
     <AbsoluteFill
       style={{
         justifyContent: "center",
         alignItems: "center",
-        padding: 72,
+        padding: 58,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
-      <div style={{ marginBottom: 20 }}>
-        <PixelLlama size={190} />
+      {/* Bulle de dialogue du Lama */}
+      <div
+        style={{
+          transform: `scale(${enter})`,
+          backgroundColor: "#FFFFFF",
+          color: BG,
+          border: `6px solid ${ACCENT}`,
+          borderRadius: 28,
+          padding: "30px 38px",
+          textAlign: "center",
+          marginBottom: 14,
+          boxShadow: "0 20px 50px rgba(0,0,0,0.45)",
+          maxWidth: "92%",
+        }}
+      >
+        <div
+          style={{
+            fontSize: 46,
+            fontWeight: 900,
+            lineHeight: 1.12,
+            textTransform: "uppercase",
+          }}
+        >
+          Follow for the next brief!
+        </div>
       </div>
-      <div style={{ color: ACCENT, fontSize: 96, fontWeight: 900, letterSpacing: 6, marginBottom: 16 }}>
+
+      {/* Petite pointe de la bulle */}
+      <div
+        style={{
+          width: 0,
+          height: 0,
+          borderLeft: "20px solid transparent",
+          borderRight: "20px solid transparent",
+          borderTop: `26px solid ${ACCENT}`,
+          marginBottom: 10,
+        }}
+      />
+
+      {/* Lama en gros plan */}
+      <div style={{ transform: `translateY(${bob}px) scale(${enter})`, marginBottom: 18 }}>
+        <PixelLlama size={260} blink={isBlinking} />
+      </div>
+
+      <div style={{ color: ACCENT, fontSize: 90, fontWeight: 900, letterSpacing: 6, marginBottom: 38 }}>
         {MEDIA}
-      </div>
-      <div style={{ color: "#FFFFFF", fontSize: 34, fontWeight: 700, marginBottom: 56, opacity: 0.92, textAlign: "center" }}>
-        Follow for daily geopolitics & tech briefs
       </div>
 
       {sources.length > 0 && (
-        <div style={{ width: "100%", backgroundColor: "rgba(255,255,255,0.08)", padding: 36, borderRadius: 18, borderTop: `6px solid ${ACCENT}` }}>
-          <div style={{ color: ACCENT, fontSize: 28, fontWeight: 900, letterSpacing: 2, marginBottom: 18 }}>
+        <div style={{ width: "100%", backgroundColor: "rgba(255,255,255,0.08)", padding: 30, borderRadius: 18, borderTop: `6px solid ${ACCENT}` }}>
+          <div style={{ color: ACCENT, fontSize: 26, fontWeight: 900, letterSpacing: 2, marginBottom: 14 }}>
             SOURCES
           </div>
           {sources.map((s: any, idx: number) => {
@@ -1223,9 +1254,9 @@ const OutroScene: React.FC = () => {
                 key={idx}
                 style={{
                   color: "#E2E8F0",
-                  fontSize: 26,
+                  fontSize: 24,
                   fontWeight: 700,
-                  marginBottom: 12,
+                  marginBottom: 10,
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -1241,13 +1272,14 @@ const OutroScene: React.FC = () => {
   );
 };
 
-// ---------- Assemblage Principal (avec SFX automatiques) ----------
+// ---------- Assemblage Principal (avec SFX + Outro parlée) ----------
 export const MainVideo: React.FC = () => {
   const scenes = data.scenes || [];
   const lastEnd =
     scenes.length > 0
       ? scenes[scenes.length - 1].start + scenes[scenes.length - 1].duration
       : 0;
+  const outroAudioFile = (data as any).outroAudioFile;
 
   return (
     <AbsoluteFill style={{ backgroundColor: BG }}>
@@ -1264,10 +1296,8 @@ export const MainVideo: React.FC = () => {
 
         return (
           <Sequence key={idx} from={from} durationInFrames={durationInFrames}>
-            {/* Voix principale ou féminine */}
             <Audio src={staticFile(scene.audioFile)} />
 
-            {/* Micro sound effects adaptés au type de scène */}
             {idx > 0 && (
               <Audio
                 src={staticFile(
@@ -1297,8 +1327,10 @@ export const MainVideo: React.FC = () => {
 
       <Sequence
         from={Math.round(lastEnd * FPS)}
-        durationInFrames={Math.round((data.outroDuration || 3.0) * FPS)}
+        durationInFrames={Math.round((data.outroDuration || 3.8) * FPS)}
       >
+        <Audio src={staticFile("sfx_whoosh.wav")} volume={0.4} />
+        {outroAudioFile && <Audio src={staticFile(outroAudioFile)} />}
         <OutroScene />
       </Sequence>
 
