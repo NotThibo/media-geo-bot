@@ -15,7 +15,7 @@ MEDIA_NAME = "LLAMA"
 ACCENT_COLOR = "#FF7A59"       # Corail signature
 BG_COLOR = "#0B132B"           # Bleu marine profond
 VOICES = [
-    "en-US-BrianMultilingualNeural",  # Voix beaucoup plus naturelle et moderne
+    "en-US-BrianMultilingualNeural",
     "en-US-AndrewMultilingualNeural",
     "en-US-ChristopherNeural",
     "en-US-GuyNeural",
@@ -70,7 +70,7 @@ def get_next_topic():
 def research_topic(client, topic):
     prompt = f"""
 Research the following topic in depth: "{topic}".
-Provide verified key facts, statistics, dates, press headlines, consequences, and major actors.
+Provide verified key facts, statistics, dates, timeline milestones, press headlines, key quotes, consequences, and major actors.
 Write a detailed, strictly factual research brief with bullet points and exact figures.
 """
     try:
@@ -115,7 +115,7 @@ def generate_storyboard(client, topic, research_brief, sources):
     )
 
     prompt = f"""
-You are the editor-in-chief of "{MEDIA_NAME}", a sharp, modern 2026 vertical media brand (inspired by Blik, Brut, and Vox) covering Tech & Resource Geopolitics in English.
+You are the editor-in-chief of "{MEDIA_NAME}", a hyper-dynamic 2026 vertical media brand (inspired by Blik, Brut, and Vox) covering Tech & Resource Geopolitics in English.
 Create an engaging **2 minute 20 second to 2 minute 35 second** vertical video (140-155 seconds) on: "{topic}"
 
 VERIFIED RESEARCH BRIEF (use ONLY these facts and numbers, do NOT invent any statistic):
@@ -128,15 +128,20 @@ STRICT RULES:
 - Editorial tone: sharp, rigorous on facts, but young, punchy, and conversational on form (like a smart friend explaining geopolitics, zero stiff TV news jargon).
 - Use natural spoken phrasing ("Here is the wild part", "Turns out", "Basically", "And that is the catch").
 - Assign a short "series" badge (2 words max, uppercase): e.g. "RESOURCE WAR", "TECH POWER", "SUPPLY CHAIN", "DATA BRIEF".
+- Provide a "ticker" string of 5-7 short uppercase keywords separated by " • " for the scrolling bottom news ticker (e.g. "CHIPS • EUV LIGHT • SUPPLY CHAIN • MONOPOLY • 2026 OUTLOOK").
 - Split into **20 to 24 fast scenes** (each narration takes 5 to 8 seconds to speak).
-- Include **at least 2 "press_card" scenes** (simulated news article/report cards citing real facts/sources) and **5 to 7 "visual" scenes**.
+- **VARIETY RULE**:
+  - Use **MAX 2 "press_card" scenes** in the entire video.
+  - Use **at least 2 "timeline" scenes**, **1 to 2 "quote" scenes**, **3 to 4 "big_stat" scenes**, **2 "comparison" scenes**, and **4 to 6 "visual" scenes**.
 - Available scene "type" values and exact required fields:
   1. "hook": {{"type": "hook", "narration": "...", "headline": "Short 4-6 word punchy hook", "tag": "1-2 word badge"}}
-  2. "big_stat": {{"type": "big_stat", "narration": "...", "value": "90%", "label": "short explanation under 8 words"}}
+  2. "big_stat": {{"type": "big_stat", "narration": "...", "value": "90%", "label": "short explanation under 8 words", "context": "2-3 word context badge"}}
   3. "comparison": {{"type": "comparison", "narration": "...", "leftLabel": "...", "leftValue": "...", "rightLabel": "...", "rightValue": "..."}}
   4. "list_point": {{"type": "list_point", "narration": "...", "number": "01", "title": "Short title", "body": "One punchy line"}}
   5. "press_card": {{"type": "press_card", "narration": "...", "source": "Bloomberg / Reuters / Official Report", "headline": "Short realistic headline summarizing the fact", "highlight": "Key 2-4 word stat or quote"}}
-  6. "visual": {{"type": "visual", "narration": "...", "keyword": "1-3 WORDS", "image_prompt": "Very concrete, simple, recognizable object or scene, no real politician faces, no text"}}
+  6. "timeline": {{"type": "timeline", "narration": "...", "title": "Short timeline title", "steps": [{{"year": "2019", "text": "Short event"}}, {{"year": "2022", "text": "Short event"}}, {{"year": "2026", "text": "Short event"}}]}}
+  7. "quote": {{"type": "quote", "narration": "...", "text": "Short punchy quote or key takeaway under 16 words", "author": "Role / Institution / Context"}}
+  8. "visual": {{"type": "visual", "narration": "...", "keyword": "1-3 WORDS", "image_prompt": "Very concrete, simple, recognizable object or scene, no real politician faces, no text"}}
 
 Scene 0 MUST be type "hook". Last scene should be a sharp takeaway or debate question.
 
@@ -146,6 +151,7 @@ Return ONLY valid JSON matching this structure:
   "accentColor": {json.dumps(ACCENT_COLOR)},
   "bgColor": {json.dumps(BG_COLOR)},
   "series": "TECH POWER",
+  "ticker": "GLOBAL SUPPLY CHAIN • DATA BRIEF • GEOPOLITICS • 2026",
   "title": "Short catchy video title",
   "caption": "Engaging English caption with 5 relevant hashtags",
   "sources": {json.dumps(sources)},
@@ -213,7 +219,7 @@ def download_image(image_prompt, out_path):
             f.write(r.content)
         return True
     except Exception as e:
-        print(f"Image non générée ({e}). Fallback sur fond graphique animé.")
+        print(f"Image non générée ({e}). Fallback sur schéma SVG animé.")
         return False
 
 
@@ -230,7 +236,7 @@ def main():
     research_brief, sources = research_topic(client, topic)
     print(f"Found {len(sources)} verified sources.")
 
-    print("Generating storyboard (~2m30, style 2026)...")
+    print("Generating storyboard (~2m30, hyper-dynamic 2026)...")
     data = generate_storyboard(client, topic, research_brief, sources)
 
     current_time = 0.0
@@ -256,6 +262,7 @@ def main():
         scene["start"] = round(current_time, 3)
         scene["duration"] = round(duration, 3)
         scene["words"] = words
+        scene["fallbackVariant"] = i % 3
         current_time += duration
 
         if scene["type"] == "visual":
@@ -276,12 +283,4 @@ def main():
     data["outroDuration"] = 3.0
     data["totalDuration"] = round(current_time + data["outroDuration"], 3)
 
-    data_path = os.path.join(PUBLIC_DIR, "data.json")
-    with open(data_path, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-    print(f"Done! Total duration: {data['totalDuration']}s -> {data_path}")
-
-
-if __name__ == "__main__":
-    main()
+    data_path = os.path.join(PUBLIC_DIR, "data.json
