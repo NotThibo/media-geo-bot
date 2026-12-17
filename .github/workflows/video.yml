@@ -43,6 +43,7 @@ jobs:
           npm install
           npx remotion browser ensure
           npm run build
+          npx remotion still src/index.ts Thumbnail out/thumbnail.png
 
       - name: Send video & sources by Gmail
         env:
