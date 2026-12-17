@@ -1,0 +1,57 @@
+name: Build Media Video
+
+on:
+  workflow_dispatch:
+  # Décommente quand tes tests sont validés (2 vidéos/jour : 14h et 23h heure de Paris) :
+  # schedule:
+  #   - cron: '0 13 * * *'
+  #   - cron: '0 22 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  render-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install system & Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+
+      - name: Generate research, script, voice & visuals
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python prepare_assets.py
+
+      - name: Install Remotion & render MP4
+        run: |
+          npm install
+          npx remotion browser ensure
+          npm run build
+
+      - name: Send video & sources to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: python send_discord.py
+
+      - name: Remove completed topic from sujets.txt
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add sujets.txt
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Mark topic done" && git push)
