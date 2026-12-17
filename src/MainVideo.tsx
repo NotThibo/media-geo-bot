@@ -12,18 +12,139 @@ import {
 } from "remotion";
 import data from "../public/data.json";
 
-const BG = "#0F0F12";
-const ACCENT = data.accentColor || "#FFE600";
-const MEDIA = data.mediaName || "SIGNAL";
+const BG = (data as any).bgColor || "#0B132B";
+const ACCENT = data.accentColor || "#FF7A59";
+const MEDIA = data.mediaName || "LLAMA";
 const SERIES = data.series || "GEOPOLITICS";
 const FPS = 30;
 
-// ---------- Barre de progression + Badge média permanent ----------
-const BrandFrame: React.FC = () => {
+// ---------- Mascotte Lama en Pixel Art (SVG net à toute taille) ----------
+const PixelLlama: React.FC<{ size?: number; blink?: boolean }> = ({
+  size = 64,
+  blink = false,
+}) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    style={{ imageRendering: "pixelated" }}
+  >
+    {/* Oreilles */}
+    <rect x="4" y="1" width="1" height="2" fill="#FFFFFF" />
+    <rect x="6" y="1" width="1" height="2" fill="#FFFFFF" />
+    <rect x="4" y="2" width="1" height="1" fill={ACCENT} />
+    <rect x="6" y="2" width="1" height="1" fill={ACCENT} />
+    {/* Tête */}
+    <rect x="3" y="3" width="5" height="4" fill="#FFFFFF" />
+    {/* Museau */}
+    <rect x="2" y="5" width="2" height="2" fill="#FDE2D8" />
+    <rect x="2" y="5" width="1" height="1" fill={BG} />
+    {/* Œil */}
+    {!blink ? (
+      <rect x="4" y="4" width="1" height="1" fill={BG} />
+    ) : (
+      <rect x="4" y="4.5" width="1" height="0.4" fill={BG} />
+    )}
+    {/* Cou */}
+    <rect x="5" y="7" width="3" height="3" fill="#FFFFFF" />
+    {/* Foulard corail signature */}
+    <rect x="4.5" y="7.5" width="4" height="1.2" fill={ACCENT} />
+    {/* Corps */}
+    <rect x="5" y="9" width="8" height="4" fill="#FFFFFF" />
+    <rect x="13" y="10" width="1" height="2" fill="#E2E8F0" />
+    {/* Pattes */}
+    <rect x="6" y="13" width="1.5" height="2" fill="#E2E8F0" />
+    <rect x="10.5" y="13" width="1.5" height="2" fill="#E2E8F0" />
+  </svg>
+);
+
+// ---------- Arrière-plan pixélisé subtil permanent ----------
+const PixelGridBackground: React.FC = () => {
+  const frame = useCurrentFrame();
+  const offset = (frame * 0.4) % 48;
+
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: BG,
+        backgroundImage: `
+          linear-gradient(rgba(255, 255, 255, 0.045) 2px, transparent 2px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 2px, transparent 2px)
+        `,
+        backgroundSize: "48px 48px",
+        backgroundPosition: `${offset}px ${offset}px`,
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          top: -200,
+          left: -200,
+          width: 680,
+          height: 680,
+          borderRadius: "50%",
+          background:
+            "radial-gradient(circle, rgba(255,122,89,0.12) 0%, transparent 70%)",
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          bottom: -240,
+          right: -200,
+          width: 720,
+          height: 720,
+          borderRadius: "50%",
+          background:
+            "radial-gradient(circle, rgba(255,122,89,0.18) 0%, transparent 70%)",
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+// ---------- Fond image réutilisé & flouté pour habiller les scènes texte ----------
+const SubtleSceneBackdrop: React.FC<{ imageFile?: string }> = ({ imageFile }) => {
+  const frame = useCurrentFrame();
+  if (!imageFile) return null;
+  const scale = interpolate(frame, [0, 240], [1.02, 1.12], {
+    extrapolateRight: "clamp",
+  });
+
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", opacity: 0.28 }}>
+      <Img
+        src={staticFile(imageFile)}
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          transform: `scale(${scale})`,
+          filter: "blur(6px) saturate(0.75)",
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(11,19,43,0.85) 0%, rgba(11,19,43,0.55) 50%, rgba(11,19,43,0.92) 100%)",
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
+// ---------- Barre de progression + Header + Footer compteur ----------
+const BrandFrame: React.FC<{ sceneIndex: number; totalScenes: number }> = ({
+  sceneIndex,
+  totalScenes,
+}) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = Math.min((frame / durationInFrames) * 100, 100);
-  const pulse = interpolate(Math.sin(frame / 6), [-1, 1], [0.4, 1]);
+  const isBlinking = frame % 90 > 84;
+  const bob = Math.sin(frame / 10) * 3;
+  const paddedIdx = String(Math.min(sceneIndex + 1, totalScenes)).padStart(2, "0");
+  const paddedTotal = String(totalScenes).padStart(2, "0");
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none", zIndex: 50 }}>
@@ -34,8 +155,8 @@ const BrandFrame: React.FC = () => {
           top: 0,
           left: 0,
           width: "100%",
-          height: 10,
-          backgroundColor: "rgba(255,255,255,0.12)",
+          height: 12,
+          backgroundColor: "rgba(255,255,255,0.14)",
         }}
       >
         <div
@@ -51,7 +172,7 @@ const BrandFrame: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: 52,
+          top: 48,
           left: 52,
           right: 52,
           display: "flex",
@@ -64,22 +185,16 @@ const BrandFrame: React.FC = () => {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 14,
-            backgroundColor: "rgba(15,15,18,0.85)",
+            gap: 12,
+            backgroundColor: "rgba(11,19,43,0.92)",
             border: `2px solid ${ACCENT}`,
-            padding: "10px 22px",
-            borderRadius: 999,
+            padding: "8px 20px 8px 12px",
+            borderRadius: 12,
           }}
         >
-          <div
-            style={{
-              width: 14,
-              height: 14,
-              borderRadius: "50%",
-              backgroundColor: ACCENT,
-              opacity: pulse,
-            }}
-          />
+          <div style={{ transform: `translateY(${bob}px)` }}>
+            <PixelLlama size={42} blink={isBlinking} />
+          </div>
           <span
             style={{
               color: "#FFFFFF",
@@ -107,6 +222,49 @@ const BrandFrame: React.FC = () => {
           {SERIES}
         </div>
       </div>
+
+      {/* Footer discret : compteur de scène */}
+      <div
+        style={{
+          position: "absolute",
+          bottom: 58,
+          left: 52,
+          right: 52,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          fontFamily: "Inter, Arial, sans-serif",
+          opacity: 0.85,
+        }}
+      >
+        <div
+          style={{
+            color: "#CBD5E1",
+            fontSize: 22,
+            fontWeight: 700,
+            letterSpacing: 2,
+          }}
+        >
+          {paddedIdx} / {paddedTotal}
+        </div>
+        <div
+          style={{
+            display: "flex",
+            gap: 6,
+          }}
+        >
+          {[...Array(6)].map((_, i) => (
+            <div
+              key={i}
+              style={{
+                width: 10,
+                height: 10,
+                backgroundColor: i === sceneIndex % 6 ? ACCENT : "rgba(255,255,255,0.22)",
+              }}
+            />
+          ))}
+        </div>
+      </div>
     </AbsoluteFill>
   );
 };
@@ -117,7 +275,6 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
   const t = frame / FPS;
   if (!words || words.length === 0) return null;
 
-  // Trouve le mot actif et affiche une fenêtre de 4 mots
   let activeIdx = words.findIndex((w) => t >= w.start && t <= w.end);
   if (activeIdx === -1) {
     activeIdx = words.findIndex((w) => w.start > t);
@@ -130,13 +287,13 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
     <div
       style={{
         position: "absolute",
-        bottom: 220,
-        left: 60,
-        right: 60,
+        bottom: 180,
+        left: 56,
+        right: 56,
         display: "flex",
         flexWrap: "wrap",
         justifyContent: "center",
-        gap: 14,
+        gap: 12,
         zIndex: 40,
         fontFamily: "Inter, Arial, sans-serif",
       }}
@@ -147,14 +304,15 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
           <span
             key={`${chunkStart}-${i}`}
             style={{
-              fontSize: 54,
+              fontSize: 50,
               fontWeight: 900,
               textTransform: "uppercase",
               color: isCurrent ? BG : "#FFFFFF",
-              backgroundColor: isCurrent ? ACCENT : "rgba(0,0,0,0.68)",
+              backgroundColor: isCurrent ? ACCENT : "rgba(11,19,43,0.88)",
               padding: "6px 16px",
-              borderRadius: 10,
+              borderRadius: 8,
               lineHeight: 1.15,
+              border: isCurrent ? "none" : "1px solid rgba(255,255,255,0.16)",
               transform: isCurrent ? "scale(1.06)" : "scale(1)",
             }}
           >
@@ -170,47 +328,65 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
 const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const pop = spring({ frame, fps: FPS, config: { damping: 12 } });
+  const bob = Math.sin(frame / 8) * 6;
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: BG,
         justifyContent: "center",
         alignItems: "center",
         padding: 70,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
+      <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
       <div
         style={{
+          position: "relative",
           transform: `scale(${pop})`,
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
           width: "100%",
+          backgroundColor: "rgba(11,19,43,0.72)",
+          border: `2px solid rgba(255,255,255,0.14)`,
+          borderLeft: `12px solid ${ACCENT}`,
+          borderRadius: 20,
+          padding: 50,
         }}
       >
         <div
           style={{
-            backgroundColor: ACCENT,
-            color: BG,
-            fontSize: 30,
-            fontWeight: 900,
-            padding: "10px 24px",
-            borderRadius: 8,
-            marginBottom: 34,
-            textTransform: "uppercase",
-            letterSpacing: 2,
+            display: "flex",
+            alignItems: "center",
+            gap: 18,
+            marginBottom: 30,
           }}
         >
-          {scene.tag || "BREAKING"}
+          <div
+            style={{
+              backgroundColor: ACCENT,
+              color: BG,
+              fontSize: 30,
+              fontWeight: 900,
+              padding: "10px 24px",
+              borderRadius: 8,
+              textTransform: "uppercase",
+              letterSpacing: 2,
+            }}
+          >
+            {scene.tag || "BREAKING"}
+          </div>
+          <div style={{ transform: `translateY(${bob}px)` }}>
+            <PixelLlama size={64} />
+          </div>
         </div>
         <h1
           style={{
             color: "#FFFFFF",
-            fontSize: 94,
+            fontSize: 82,
             fontWeight: 900,
-            lineHeight: 1.05,
+            lineHeight: 1.06,
             margin: 0,
             textTransform: "uppercase",
           }}
@@ -222,36 +398,79 @@ const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 2 : BIG STAT ----------
+// ---------- Scène 2 : BIG STAT (avec data-viz animée) ----------
 const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const slide = spring({ frame, fps: FPS, config: { damping: 14 } });
-  const barWidth = interpolate(frame, [0, 28], [0, 100], {
+  const barWidth = interpolate(frame, [0, 32], [0, 100], {
     extrapolateRight: "clamp",
   });
+
+  // Barres décoratives façon graphique data en fond
+  const bars = [42, 68, 55, 88, 62, 95, 74];
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: BG,
         justifyContent: "center",
         alignItems: "center",
-        padding: 80,
+        padding: 64,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
+      <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
+
+      {/* Mini graphique animé derrière la carte */}
       <div
         style={{
+          position: "absolute",
+          bottom: 420,
+          left: 80,
+          right: 80,
+          height: 220,
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: 16,
+          opacity: 0.22,
+        }}
+      >
+        {bars.map((h, i) => {
+          const animH = interpolate(frame, [i * 3, i * 3 + 22], [10, h], {
+            extrapolateRight: "clamp",
+          });
+          return (
+            <div
+              key={i}
+              style={{
+                flex: 1,
+                height: `${animH}%`,
+                backgroundColor: i === 5 ? ACCENT : "#FFFFFF",
+                borderRadius: "8px 8px 0 0",
+              }}
+            />
+          );
+        })}
+      </div>
+
+      <div
+        style={{
+          position: "relative",
           transform: `translateY(${(1 - slide) * 60}px)`,
           opacity: slide,
           textAlign: "center",
           width: "100%",
+          backgroundColor: "rgba(11,19,43,0.82)",
+          border: `2px solid rgba(255,255,255,0.14)`,
+          borderTop: `8px solid ${ACCENT}`,
+          borderRadius: 24,
+          padding: "56px 40px",
         }}
       >
         <div
           style={{
             color: ACCENT,
-            fontSize: 170,
+            fontSize: 150,
             fontWeight: 900,
             lineHeight: 1,
             letterSpacing: -3,
@@ -263,16 +482,16 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
           style={{
             height: 12,
             width: `${barWidth}%`,
-            maxWidth: 680,
+            maxWidth: 620,
             backgroundColor: ACCENT,
-            margin: "36px auto",
-            borderRadius: 999,
+            margin: "34px auto",
+            borderRadius: 4,
           }}
         />
         <div
           style={{
             color: "#FFFFFF",
-            fontSize: 52,
+            fontSize: 48,
             fontWeight: 800,
             lineHeight: 1.2,
             textTransform: "uppercase",
@@ -285,50 +504,72 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 3 : COMPARISON ----------
+// ---------- Scène 3 : COMPARISON (avec barres proportionnelles animées) ----------
 const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
   const frame = useCurrentFrame();
-  const leftX = interpolate(frame, [0, 15], [-400, 0], {
+  const leftX = interpolate(frame, [0, 15], [-360, 0], {
     extrapolateRight: "clamp",
   });
-  const rightX = interpolate(frame, [4, 20], [400, 0], {
+  const rightX = interpolate(frame, [4, 20], [360, 0], {
+    extrapolateRight: "clamp",
+  });
+  const fillLeft = interpolate(frame, [6, 30], [0, 72], {
+    extrapolateRight: "clamp",
+  });
+  const fillRight = interpolate(frame, [10, 34], [0, 96], {
     extrapolateRight: "clamp",
   });
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: BG,
         justifyContent: "center",
-        padding: 60,
-        gap: 40,
+        padding: 58,
+        gap: 32,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
+      <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
+
       <div
         style={{
+          position: "relative",
           transform: `translateX(${leftX}px)`,
-          backgroundColor: "#1B1B22",
+          backgroundColor: "rgba(11,19,43,0.86)",
+          border: "2px solid rgba(255,255,255,0.18)",
           borderLeft: "14px solid #FFFFFF",
-          padding: "50px 44px",
+          padding: "44px 40px",
           borderRadius: 18,
         }}
       >
-        <div style={{ color: "#A1A1AA", fontSize: 32, fontWeight: 700, textTransform: "uppercase" }}>
+        <div style={{ color: "#CBD5E1", fontSize: 28, fontWeight: 700, textTransform: "uppercase" }}>
           {scene.leftLabel}
         </div>
-        <div style={{ color: "#FFFFFF", fontSize: 66, fontWeight: 900, marginTop: 14 }}>
+        <div style={{ color: "#FFFFFF", fontSize: 60, fontWeight: 900, marginTop: 12 }}>
           {scene.leftValue}
+        </div>
+        <div
+          style={{
+            marginTop: 22,
+            height: 12,
+            width: "100%",
+            backgroundColor: "rgba(255,255,255,0.12)",
+            borderRadius: 6,
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ width: `${fillLeft}%`, height: "100%", backgroundColor: "#FFFFFF" }} />
         </div>
       </div>
 
       <div
         style={{
+          position: "relative",
           textAlign: "center",
           color: ACCENT,
           fontWeight: 900,
           fontSize: 42,
-          letterSpacing: 4,
+          letterSpacing: 6,
         }}
       >
         VS
@@ -336,24 +577,37 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
 
       <div
         style={{
+          position: "relative",
           transform: `translateX(${rightX}px)`,
           backgroundColor: ACCENT,
-          padding: "50px 44px",
+          padding: "44px 40px",
           borderRadius: 18,
         }}
       >
-        <div style={{ color: "#18181B", fontSize: 32, fontWeight: 800, textTransform: "uppercase" }}>
+        <div style={{ color: BG, fontSize: 28, fontWeight: 800, textTransform: "uppercase", opacity: 0.85 }}>
           {scene.rightLabel}
         </div>
-        <div style={{ color: BG, fontSize: 66, fontWeight: 900, marginTop: 14 }}>
+        <div style={{ color: BG, fontSize: 60, fontWeight: 900, marginTop: 12 }}>
           {scene.rightValue}
+        </div>
+        <div
+          style={{
+            marginTop: 22,
+            height: 12,
+            width: "100%",
+            backgroundColor: "rgba(11,19,43,0.18)",
+            borderRadius: 6,
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ width: `${fillRight}%`, height: "100%", backgroundColor: BG }} />
         </div>
       </div>
     </AbsoluteFill>
   );
 };
 
-// ---------- Scène 4 : LIST POINT ----------
+// ---------- Scène 4 : LIST POINT (carte éditoriale dense + lama) ----------
 const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const s = spring({ frame, fps: FPS, config: { damping: 14 } });
@@ -361,20 +615,41 @@ const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: BG,
         justifyContent: "center",
-        padding: 80,
+        padding: 64,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
-      <div style={{ transform: `translateY(${(1 - s) * 50}px)`, opacity: s }}>
-        <div style={{ color: ACCENT, fontSize: 120, fontWeight: 900, lineHeight: 1 }}>
-          {scene.number || "01"}
+      <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
+
+      <div
+        style={{
+          position: "relative",
+          transform: `translateY(${(1 - s) * 50}px)`,
+          opacity: s,
+          backgroundColor: "rgba(11,19,43,0.84)",
+          border: "2px solid rgba(255,255,255,0.14)",
+          borderLeft: `12px solid ${ACCENT}`,
+          borderRadius: 22,
+          padding: "48px 44px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
+          <div style={{ color: ACCENT, fontSize: 108, fontWeight: 900, lineHeight: 1 }}>
+            {scene.number || "01"}
+          </div>
+          <PixelLlama size={86} />
         </div>
         <div
           style={{
             color: "#FFFFFF",
-            fontSize: 68,
+            fontSize: 60,
             fontWeight: 900,
             marginTop: 24,
             lineHeight: 1.1,
@@ -385,11 +660,11 @@ const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
         </div>
         <div
           style={{
-            color: "#D4D4D8",
-            fontSize: 44,
+            color: "#CBD5E1",
+            fontSize: 40,
             fontWeight: 600,
-            marginTop: 26,
-            lineHeight: 1.3,
+            marginTop: 22,
+            lineHeight: 1.32,
           }}
         >
           {scene.body}
@@ -399,7 +674,7 @@ const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 5 : VISUAL (Illustration + Zoom) ----------
+// ---------- Scène 5 : VISUAL (Illustration plein écran + Zoom) ----------
 const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
   const frame = useCurrentFrame();
   const durationFrames = Math.ceil(scene.duration * FPS);
@@ -408,30 +683,36 @@ const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
   });
 
   return (
-    <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
-      {scene.imageFile && (
-        <Img
-          src={staticFile(scene.imageFile)}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            transform: `scale(${scale})`,
-            filter: "brightness(0.75) contrast(1.1)",
-          }}
-        />
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      {scene.imageFile ? (
+        <>
+          <Img
+            src={staticFile(scene.imageFile)}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              transform: `scale(${scale})`,
+              filter: "brightness(0.78) contrast(1.08)",
+            }}
+          />
+          <AbsoluteFill
+            style={{
+              background:
+                "linear-gradient(180deg, rgba(11,19,43,0.65) 0%, rgba(11,19,43,0.12) 40%, rgba(11,19,43,0.88) 100%)",
+            }}
+          />
+        </>
+      ) : (
+        <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", opacity: 0.28 }}>
+          <PixelLlama size={340} />
+        </AbsoluteFill>
       )}
-      <AbsoluteFill
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(15,15,18,0.55) 0%, rgba(15,15,18,0.1) 40%, rgba(15,15,18,0.85) 100%)",
-        }}
-      />
       {scene.keyword && (
         <div
           style={{
             position: "absolute",
-            top: 220,
+            top: 210,
             left: 52,
             backgroundColor: ACCENT,
             color: BG,
@@ -439,7 +720,7 @@ const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
             fontSize: 38,
             fontWeight: 900,
             padding: "12px 26px",
-            borderRadius: 10,
+            borderRadius: 8,
             textTransform: "uppercase",
             letterSpacing: 2,
           }}
@@ -451,26 +732,28 @@ const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Outro Signature + Crédits Sources ----------
+// ---------- Outro Signature + Lama + Crédits Sources ----------
 const OutroScene: React.FC = () => {
   const sources = data.sources || [];
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: BG,
         justifyContent: "center",
         alignItems: "center",
         padding: 80,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
+      <div style={{ marginBottom: 20 }}>
+        <PixelLlama size={190} />
+      </div>
       <div
         style={{
           color: ACCENT,
-          fontSize: 96,
+          fontSize: 92,
           fontWeight: 900,
           letterSpacing: 6,
-          marginBottom: 24,
+          marginBottom: 16,
         }}
       >
         {MEDIA}
@@ -478,10 +761,11 @@ const OutroScene: React.FC = () => {
       <div
         style={{
           color: "#FFFFFF",
-          fontSize: 34,
+          fontSize: 32,
           fontWeight: 700,
-          marginBottom: 60,
+          marginBottom: 56,
           opacity: 0.9,
+          textAlign: "center",
         }}
       >
         Follow for daily geopolitics & tech briefs
@@ -491,8 +775,8 @@ const OutroScene: React.FC = () => {
         <div
           style={{
             width: "100%",
-            backgroundColor: "#1B1B22",
-            padding: 36,
+            backgroundColor: "rgba(255,255,255,0.06)",
+            padding: 34,
             borderRadius: 16,
             borderTop: `4px solid ${ACCENT}`,
           }}
@@ -508,22 +792,25 @@ const OutroScene: React.FC = () => {
           >
             SOURCES
           </div>
-          {sources.map((s: any, idx: number) => (
-            <div
-              key={idx}
-              style={{
-                color: "#E4E4E7",
-                fontSize: 24,
-                fontWeight: 600,
-                marginBottom: 10,
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              • {s.title}
-            </div>
-          ))}
+          {sources.map((s: any, idx: number) => {
+            const label = typeof s === "string" ? s : s.title || s.url || "Source";
+            return (
+              <div
+                key={idx}
+                style={{
+                  color: "#E2E8F0",
+                  fontSize: 24,
+                  fontWeight: 600,
+                  marginBottom: 10,
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                • {label}
+              </div>
+            );
+          })}
         </div>
       )}
     </AbsoluteFill>
@@ -532,14 +819,23 @@ const OutroScene: React.FC = () => {
 
 // ---------- Assemblage Principal ----------
 export const MainVideo: React.FC = () => {
+  const frame = useCurrentFrame();
   const scenes = data.scenes || [];
   const lastEnd =
     scenes.length > 0
       ? scenes[scenes.length - 1].start + scenes[scenes.length - 1].duration
       : 0;
 
+  const currentTimeSec = frame / FPS;
+  let currentSceneIdx = scenes.findIndex(
+    (s: any) => currentTimeSec >= s.start && currentTimeSec < s.start + s.duration
+  );
+  if (currentSceneIdx === -1) currentSceneIdx = Math.max(0, scenes.length - 1);
+
   return (
     <AbsoluteFill style={{ backgroundColor: BG }}>
+      <PixelGridBackground />
+
       {scenes.map((scene: any, idx: number) => {
         const from = Math.round(scene.start * FPS);
         const durationInFrames = Math.max(Math.round(scene.duration * FPS), 1);
@@ -560,12 +856,12 @@ export const MainVideo: React.FC = () => {
       {/* Outro Sources */}
       <Sequence
         from={Math.round(lastEnd * FPS)}
-        durationInFrames={Math.round((data.outroDuration || 2.5) * FPS)}
+        durationInFrames={Math.round((data.outroDuration || 3.0) * FPS)}
       >
         <OutroScene />
       </Sequence>
 
-      <BrandFrame />
+      <BrandFrame sceneIndex={currentSceneIdx} totalScenes={scenes.length} />
     </AbsoluteFill>
   );
 };
