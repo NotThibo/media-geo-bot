@@ -11,15 +11,16 @@ from google.genai import types
 from google.genai.errors import ClientError, ServerError
 
 # ================= IDENTITÉ DU MÉDIA =================
-MEDIA_NAME = "SIGNAL"          # Change par le nom de ton média
-ACCENT_COLOR = "#FFE600"       # Couleur signature (ex: #FFE600 jaune, #FF2E2E rouge)
+MEDIA_NAME = "LLAMA"           # Change par le nom final de ton média/lama
+ACCENT_COLOR = "#FF7A59"       # Corail doux sur bleu marine #0B132B
+BG_COLOR = "#0B132B"           # Bleu marine profond
 VOICES = [
     "en-US-AndrewNeural",
     "en-US-ChristopherNeural",
     "en-US-EricNeural",
     "en-US-GuyNeural",
 ]
-VOICE_RATE = "+10%"
+VOICE_RATE = "+8%"
 # =====================================================
 
 SUJETS_FILE = "sujets.txt"
@@ -27,11 +28,11 @@ PUBLIC_DIR = "public"
 MODEL_NAME = "gemini-3.5-flash-lite"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-# Charte graphique verrouillée pour les rares scènes illustrées (~30%)
+# Charte graphique verrouillée pour les scènes illustrées
 STYLE_PREFIX = (
-    "bold flat editorial illustration, iconic minimalist geopolitical poster aesthetic, "
-    "high contrast, deep charcoal background (#0F0F12) with crisp white and electric yellow (#FFE600) accents, "
-    "clean geometric shapes, subtle film grain texture, vertical 9:16 composition, "
+    "clean minimalist editorial illustration, geometric flat poster style, "
+    "deep navy blue background (#0B132B), crisp white and soft coral (#FF7A59) accents, "
+    "subtle pixel-art inspired texture, high contrast, vertical 9:16 composition, "
     "no text, no words, no letters, no watermark. Scene: "
 )
 
@@ -71,9 +72,9 @@ def get_next_topic():
 def research_topic(client, topic):
     """Tente une recherche Google Search ; si quota 429, bascule en mode direct sans planter."""
     prompt = f"""
-Research the following topic carefully: "{topic}".
-Provide verified key facts, numbers, dates, and major actors.
-Write a concise, strictly factual research brief with bullet points and exact figures.
+Research the following topic in depth: "{topic}".
+Provide verified key facts, statistics, dates, historical context, consequences, and major actors.
+Write a detailed, strictly factual research brief with bullet points and exact figures.
 """
     try:
         response = call_gemini_with_retry(
@@ -110,7 +111,7 @@ Write a concise, strictly factual research brief with bullet points and exact fi
 
 
 def generate_storyboard(client, topic, research_brief, sources):
-    """Génère le storyboard JSON calibré sur la charte éditoriale du média."""
+    """Génère un storyboard de 2m20 à 2m35 (20 à 24 scènes)."""
     sources_text = (
         "\n".join([f"- {s['title']}: {s['url']}" for s in sources])
         if sources
@@ -118,8 +119,8 @@ def generate_storyboard(client, topic, research_brief, sources):
     )
 
     prompt = f"""
-You are the editor-in-chief of "{MEDIA_NAME}", a sharp, fast-paced vertical media brand (inspired by Brut, Blik, and Vox) covering Tech & Resource Geopolitics in English.
-Create a punchy 60 to 75 second vertical video (Shorts/Reels/TikTok) on: "{topic}"
+You are the editor-in-chief of "{MEDIA_NAME}", a sharp, fast-paced vertical media brand (inspired by Blik, Brut, and Vox) covering Tech & Resource Geopolitics in English.
+Create an engaging **2 minute 20 second to 2 minute 35 second** vertical video (140-155 seconds) on: "{topic}"
 
 VERIFIED RESEARCH BRIEF (use ONLY these facts and numbers, do NOT invent any statistic):
 {research_brief}
@@ -128,10 +129,10 @@ AVAILABLE SOURCES:
 {sources_text}
 
 STRICT RULES:
-- Editorial tone: sharp, investigative, clear, zero filler, no emojis, no asterisks.
+- Editorial tone: sharp, investigative, engaging, zero filler, no emojis, no asterisks.
 - Assign a short "series" badge (2 words max, uppercase): e.g. "RESOURCE WAR", "TECH POWER", "SUPPLY CHAIN", "DATA BRIEF".
-- Split into 10 to 12 fast scenes (each narration takes 3 to 7 seconds to speak).
-- Mix visual types: ~70% pure motion-design data/text scenes, only 2 to 3 "visual" scenes (~30%) for metaphorical illustrations.
+- Split into **20 to 24 fast scenes** (each narration takes 5 to 8 seconds to speak, so total is ~145s).
+- Mix visual types dynamically: include **6 to 8 "visual" scenes** spread across the video, and keep the rest as high-contrast motion-design data/text scenes.
 - Available scene "type" values and exact required fields:
   1. "hook": {{"type": "hook", "narration": "...", "headline": "Short 4-6 word punchy hook", "tag": "1-2 word badge"}}
   2. "big_stat": {{"type": "big_stat", "narration": "...", "value": "90%", "label": "short explanation under 8 words"}}
@@ -145,6 +146,7 @@ Return ONLY valid JSON matching this structure:
 {{
   "mediaName": {json.dumps(MEDIA_NAME)},
   "accentColor": {json.dumps(ACCENT_COLOR)},
+  "bgColor": {json.dumps(BG_COLOR)},
   "series": "RESOURCE WAR",
   "title": "Short catchy video title",
   "caption": "Engaging English caption with 5 relevant hashtags",
@@ -215,7 +217,7 @@ def download_image(image_prompt, out_path):
             f.write(r.content)
         return True
     except Exception as e:
-        print(f"Image non générée ({e}). Fallback sur fond motion design propre.")
+        print(f"Image non générée ({e}). Fallback sur fond motion design bleu marine.")
         return False
 
 
@@ -232,10 +234,12 @@ def main():
     research_brief, sources = research_topic(client, topic)
     print(f"Found {len(sources)} verified sources.")
 
-    print("Generating storyboard...")
+    print("Generating storyboard (~2m30)...")
     data = generate_storyboard(client, topic, research_brief, sources)
 
     current_time = 0.0
+    available_images = []
+
     for i, scene in enumerate(data["scenes"]):
         print(f"Preparing scene {i+1}/{len(data['scenes'])} ({scene['type']})...")
         audio_filename = f"audio_{i}.mp3"
@@ -243,6 +247,15 @@ def main():
 
         words = asyncio.run(generate_scene_audio_with_retry(scene["narration"], audio_path))
         duration = get_duration(audio_path) + 0.15
+
+        # Sécurité : si edge-tts ne renvoie pas WordBoundary, on répartit les mots uniformément
+        if not words and scene.get("narration"):
+            tokens = scene["narration"].split()
+            step = duration / max(len(tokens), 1)
+            words = [
+                {"word": w, "start": round(idx * step, 3), "end": round((idx + 1) * step, 3)}
+                for idx, w in enumerate(tokens)
+            ]
 
         scene["audioFile"] = audio_filename
         scene["start"] = round(current_time, 3)
@@ -256,11 +269,17 @@ def main():
             ok = download_image(scene["image_prompt"], img_path)
             if ok:
                 scene["imageFile"] = img_filename
+                available_images.append(img_filename)
 
         time.sleep(2)
 
-    # Ajoute 2.5s à la fin pour la signature du média + les sources vérifiées
-    data["outroDuration"] = 2.5
+    # Réutilise les images téléchargées en fond flouté sur les scènes texte
+    if available_images:
+        for i, scene in enumerate(data["scenes"]):
+            if not scene.get("imageFile"):
+                scene["bgImageFile"] = available_images[i % len(available_images)]
+
+    data["outroDuration"] = 3.0
     data["totalDuration"] = round(current_time + data["outroDuration"], 3)
 
     data_path = os.path.join(PUBLIC_DIR, "data.json")
