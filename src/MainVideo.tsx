@@ -53,31 +53,66 @@ const PixelLlama: React.FC<{ size?: number; blink?: boolean }> = ({
   </svg>
 );
 
-// ---------- Helper animation entrée + respiration continue + sortie ----------
-const useInOut = (durationSec: number) => {
+// ---------- Helper animation nerveuse (Zéro fondu vide) ----------
+const useSceneMotion = (durationSec: number) => {
   const frame = useCurrentFrame();
   const totalFrames = Math.max(Math.round(durationSec * FPS), 15);
   const enter = spring({
     frame,
     fps: FPS,
-    config: { damping: 13, stiffness: 140 },
+    config: { damping: 14, stiffness: 180 },
   });
-  const exit = interpolate(frame, [totalFrames - 8, totalFrames], [1, 0], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-  });
-  const scaleOut = interpolate(
-    frame,
-    [totalFrames - 8, totalFrames],
-    [1, 0.94],
-    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-  );
-  const breathe = 1 + Math.sin(frame / 18) * 0.015;
-  const floatY = Math.sin(frame / 15) * 6;
-  return { frame, totalFrames, enter, exit, scaleOut, breathe, floatY };
+  const progress = Math.min(frame / totalFrames, 1);
+  const breathe = 1 + Math.sin(frame / 14) * 0.015;
+  const floatY = Math.sin(frame / 12) * 5;
+  const shimmerX = interpolate(frame % 75, [0, 75], [-120, 220]);
+  return { frame, totalFrames, enter, progress, breathe, floatY, shimmerX };
 };
 
-// ---------- Compteur numérique animé pour les stats ----------
+// ---------- Barre de durée intégrée à chaque carte ----------
+const CardTimerBar: React.FC<{ progress: number; color?: string }> = ({
+  progress,
+  color = ACCENT,
+}) => (
+  <div
+    style={{
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 8,
+      backgroundColor: "rgba(255,255,255,0.12)",
+      overflow: "hidden",
+      borderRadius: "24px 24px 0 0",
+    }}
+  >
+    <div
+      style={{
+        width: `${progress * 100}%`,
+        height: "100%",
+        backgroundColor: color,
+      }}
+    />
+  </div>
+);
+
+// ---------- Reflet lumineux continu (shimmer) ----------
+const ShimmerOverlay: React.FC<{ x: number }> = ({ x }) => (
+  <div
+    style={{
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      left: `${x}%`,
+      width: "35%",
+      background:
+        "linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%)",
+      pointerEvents: "none",
+    }}
+  />
+);
+
+// ---------- Compteur numérique animé ----------
 const useAnimatedValue = (rawValue: string, frame: number) => {
   const str = String(rawValue || "");
   const match = str.match(/^([^0-9.-]*)([0-9]+(?:\.[0-9]+)?)(.*)$/);
@@ -85,7 +120,7 @@ const useAnimatedValue = (rawValue: string, frame: number) => {
   const [, prefix, numStr, suffix] = match;
   const target = parseFloat(numStr);
   const decimals = numStr.includes(".") ? numStr.split(".")[1].length : 0;
-  const progress = interpolate(frame, [0, 32], [0, 1], {
+  const progress = interpolate(frame, [0, 28], [0, 1], {
     extrapolateRight: "clamp",
   });
   const eased = 1 - Math.pow(1 - progress, 3);
@@ -96,18 +131,19 @@ const useAnimatedValue = (rawValue: string, frame: number) => {
 // ---------- Fond HUD / Data ultra-vivant permanent ----------
 const HyperHudBackground: React.FC = () => {
   const frame = useCurrentFrame();
-  const offset = (frame * 0.8) % 48;
-  const pulse = 0.14 + Math.sin(frame / 20) * 0.05;
-  const scanY = (frame * 4) % 1920;
+  const offset = (frame * 0.9) % 48;
+  const pulse = 0.16 + Math.sin(frame / 16) * 0.06;
+  const scanY = (frame * 5) % 1920;
 
   const particles = [
-    { x: 120, y: 300, s: 6, v: 0.7 },
-    { x: 880, y: 500, s: 8, v: 0.5 },
-    { x: 240, y: 900, s: 5, v: 0.9 },
-    { x: 760, y: 1100, s: 7, v: 0.6 },
-    { x: 520, y: 200, s: 6, v: 0.8 },
-    { x: 960, y: 1400, s: 9, v: 0.4 },
-    { x: 150, y: 1550, s: 7, v: 0.65 },
+    { x: 100, y: 260, s: 7, v: 0.9 },
+    { x: 890, y: 480, s: 9, v: 0.6 },
+    { x: 220, y: 860, s: 6, v: 1.1 },
+    { x: 780, y: 1120, s: 8, v: 0.7 },
+    { x: 500, y: 180, s: 7, v: 0.85 },
+    { x: 960, y: 1380, s: 10, v: 0.5 },
+    { x: 140, y: 1520, s: 8, v: 0.75 },
+    { x: 640, y: 740, s: 6, v: 0.95 },
   ];
 
   return (
@@ -115,15 +151,14 @@ const HyperHudBackground: React.FC = () => {
       style={{
         backgroundColor: BG,
         backgroundImage: `
-          linear-gradient(rgba(255, 255, 255, 0.06) 2px, transparent 2px),
-          linear-gradient(90deg, rgba(255, 255, 255, 0.06) 2px, transparent 2px)
+          linear-gradient(rgba(255, 255, 255, 0.065) 2px, transparent 2px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.065) 2px, transparent 2px)
         `,
         backgroundSize: "48px 48px",
         backgroundPosition: `${offset}px ${offset}px`,
         overflow: "hidden",
       }}
     >
-      {/* Halos respirants */}
       <div
         style={{
           position: "absolute",
@@ -140,14 +175,12 @@ const HyperHudBackground: React.FC = () => {
           position: "absolute",
           bottom: -240,
           right: -200,
-          width: 820,
-          height: 820,
+          width: 840,
+          height: 840,
           borderRadius: "50%",
           background: `radial-gradient(circle, rgba(255,122,89,${pulse + 0.06}) 0%, transparent 70%)`,
         }}
       />
-
-      {/* Ligne de scan subtile */}
       <div
         style={{
           position: "absolute",
@@ -156,11 +189,9 @@ const HyperHudBackground: React.FC = () => {
           right: 0,
           height: 4,
           background:
-            "linear-gradient(90deg, transparent 0%, rgba(255,122,89,0.28) 50%, transparent 100%)",
+            "linear-gradient(90deg, transparent 0%, rgba(255,122,89,0.34) 50%, transparent 100%)",
         }}
       />
-
-      {/* Particules de données flottantes */}
       {particles.map((p, idx) => {
         const py = (p.y - frame * p.v + 1920) % 1920;
         return (
@@ -173,7 +204,7 @@ const HyperHudBackground: React.FC = () => {
               width: p.s,
               height: p.s,
               backgroundColor: idx % 2 === 0 ? ACCENT : "#FFFFFF",
-              opacity: 0.35,
+              opacity: 0.4,
             }}
           />
         );
@@ -191,7 +222,7 @@ const SubtleSceneBackdrop: React.FC<{ imageFile?: string }> = ({ imageFile }) =>
   });
 
   return (
-    <AbsoluteFill style={{ overflow: "hidden", opacity: 0.3 }}>
+    <AbsoluteFill style={{ overflow: "hidden", opacity: 0.32 }}>
       <Img
         src={staticFile(imageFile)}
         style={{
@@ -205,92 +236,138 @@ const SubtleSceneBackdrop: React.FC<{ imageFile?: string }> = ({ imageFile }) =>
       <AbsoluteFill
         style={{
           background:
-            "linear-gradient(180deg, rgba(11,19,43,0.82) 0%, rgba(11,19,43,0.48) 50%, rgba(11,19,43,0.92) 100%)",
+            "linear-gradient(180deg, rgba(11,19,43,0.82) 0%, rgba(11,19,43,0.45) 50%, rgba(11,19,43,0.92) 100%)",
         }}
       />
     </AbsoluteFill>
   );
 };
 
-// ---------- 3 Schémas SVG animés pour remplacer les fallbacks vides ----------
-const AnimatedSvgFallback: React.FC<{ variant: number }> = ({ variant }) => {
-  const frame = useCurrentFrame();
+// ---------- Fallbacks plein écran ultra-denses (plus jamais de vide) ----------
+const RichFallbackCard: React.FC<{
+  variant: number;
+  keyword?: string;
+  progress: number;
+  frame: number;
+}> = ({ variant, keyword, progress, frame }) => {
+  const rot = (frame * 3) % 360;
+  const p = 0.65 + Math.sin(frame / 7) * 0.35;
+  const bars = [38, 65, 88, 52, 96, 60, 82, 44, 92, 68, 56, 78];
 
-  if (variant === 0) {
-    // Radar orbital animé
-    const rot = (frame * 2.5) % 360;
-    return (
-      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
-        <svg width="620" height="620" viewBox="0 0 200 200" style={{ opacity: 0.55 }}>
-          <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2" />
-          <circle cx="100" cy="100" r="62" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2" strokeDasharray="8 6" />
-          <circle cx="100" cy="100" r="36" fill="none" stroke={ACCENT} strokeWidth="3" />
-          <line x1="100" y1="100" x2="100" y2="12" stroke={ACCENT} strokeWidth="4" transform={`rotate(${rot} 100 100)`} />
-          <circle cx="148" cy="70" r="5" fill={ACCENT} />
-          <circle cx="66" cy="134" r="4" fill="#FFFFFF" />
-        </svg>
-        <div style={{ position: "absolute" }}>
-          <PixelLlama size={140} />
-        </div>
-      </AbsoluteFill>
-    );
-  }
-
-  if (variant === 1) {
-    // Réseau mondial pulsant
-    const p = 0.6 + Math.sin(frame / 8) * 0.4;
-    return (
-      <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
-        <svg width="700" height="500" viewBox="0 0 300 200" style={{ opacity: 0.6 }}>
-          <line x1="50" y1="100" x2="150" y2="50" stroke={ACCENT} strokeWidth="2" />
-          <line x1="150" y1="50" x2="250" y2="110" stroke="#FFFFFF" strokeWidth="2" />
-          <line x1="50" y1="100" x2="140" y2="150" stroke="#FFFFFF" strokeWidth="2" />
-          <line x1="140" y1="150" x2="250" y2="110" stroke={ACCENT} strokeWidth="2" />
-          <circle cx="50" cy="100" r={8 * p + 4} fill={ACCENT} />
-          <circle cx="150" cy="50" r={10 * p + 4} fill="#FFFFFF" />
-          <circle cx="250" cy="110" r={9 * p + 4} fill={ACCENT} />
-          <circle cx="140" cy="150" r={7 * p + 4} fill="#FFFFFF" />
-        </svg>
-      </AbsoluteFill>
-    );
-  }
-
-  // Oscilloscope / waveform dynamique
-  const bars = [35, 62, 84, 48, 92, 58, 76, 40, 88, 66];
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 16, height: 280, opacity: 0.65 }}>
-        {bars.map((h, i) => {
-          const mult = 0.55 + 0.45 * Math.sin(frame / 6 + i * 0.7);
-          return (
-            <div
-              key={i}
-              style={{
-                width: 26,
-                height: `${h * mult}%`,
-                backgroundColor: i % 2 === 0 ? ACCENT : "#FFFFFF",
-                borderRadius: 12,
-              }}
-            />
-          );
-        })}
+    <AbsoluteFill
+      style={{
+        justifyContent: "center",
+        alignItems: "center",
+        padding: 52,
+        fontFamily: "Inter, Arial, sans-serif",
+      }}
+    >
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          backgroundColor: "rgba(11,19,43,0.92)",
+          border: "2px solid rgba(255,255,255,0.18)",
+          borderRadius: 26,
+          padding: "56px 40px",
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: 32,
+        }}
+      >
+        <CardTimerBar progress={progress} />
+
+        <div
+          style={{
+            backgroundColor: "rgba(255,122,89,0.18)",
+            color: ACCENT,
+            fontSize: 26,
+            fontWeight: 900,
+            padding: "8px 20px",
+            borderRadius: 8,
+            letterSpacing: 3,
+          }}
+        >
+          ● SYSTEM ALERT
+        </div>
+
+        {keyword && (
+          <div
+            style={{
+              color: "#FFFFFF",
+              fontSize: 78,
+              fontWeight: 900,
+              textAlign: "center",
+              lineHeight: 1.05,
+              textTransform: "uppercase",
+            }}
+          >
+            {keyword}
+          </div>
+        )}
+
+        {variant === 0 && (
+          <svg width="420" height="420" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="2" />
+            <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" strokeDasharray="8 6" />
+            <circle cx="100" cy="100" r="32" fill="none" stroke={ACCENT} strokeWidth="3" />
+            <line x1="100" y1="100" x2="100" y2="12" stroke={ACCENT} strokeWidth="5" transform={`rotate(${rot} 100 100)`} />
+            <circle cx="148" cy="70" r="7" fill={ACCENT} />
+            <circle cx="62" cy="136" r="6" fill="#FFFFFF" />
+          </svg>
+        )}
+
+        {variant === 1 && (
+          <svg width="560" height="320" viewBox="0 0 300 180">
+            <line x1="40" y1="90" x2="150" y2="35" stroke={ACCENT} strokeWidth="3" />
+            <line x1="150" y1="35" x2="260" y2="95" stroke="#FFFFFF" strokeWidth="3" />
+            <line x1="40" y1="90" x2="140" y2="145" stroke="#FFFFFF" strokeWidth="3" />
+            <line x1="140" y1="145" x2="260" y2="95" stroke={ACCENT} strokeWidth="3" />
+            <line x1="150" y1="35" x2="140" y2="145" stroke="rgba(255,255,255,0.35)" strokeWidth="2" strokeDasharray="6 4" />
+            <circle cx="40" cy="90" r={10 * p + 5} fill={ACCENT} />
+            <circle cx="150" cy="35" r={12 * p + 5} fill="#FFFFFF" />
+            <circle cx="260" cy="95" r={11 * p + 5} fill={ACCENT} />
+            <circle cx="140" cy="145" r={9 * p + 5} fill="#FFFFFF" />
+          </svg>
+        )}
+
+        {variant === 2 && (
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 260, width: "100%", justifyContent: "center" }}>
+            {bars.map((h, i) => {
+              const mult = 0.45 + 0.55 * Math.sin(frame / 5 + i * 0.6);
+              return (
+                <div
+                  key={i}
+                  style={{
+                    width: 28,
+                    height: `${h * mult}%`,
+                    backgroundColor: i % 2 === 0 ? ACCENT : "#FFFFFF",
+                    borderRadius: 10,
+                  }}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </AbsoluteFill>
   );
 };
 
 // ---------- Barre de progression + Header + Ticker continu ----------
-const BrandFrame: React.FC<{ sceneIndex: number }> = ({ sceneIndex }) => {
+const BrandFrame: React.FC = () => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = Math.min((frame / durationInFrames) * 100, 100);
-  const isBlinking = frame % 90 > 84;
-  const bob = Math.sin(frame / 9) * 3.5;
-  const tickerX = -(frame * 3.2) % 1400;
+  const isBlinking = frame % 85 > 79;
+  const bob = Math.sin(frame / 8) * 4;
+  const tickerX = -(frame * 3.8) % 1400;
 
   return (
     <AbsoluteFill style={{ pointerEvents: "none", zIndex: 50 }}>
-      {/* Barre de progression */}
       <div
         style={{
           position: "absolute",
@@ -310,7 +387,6 @@ const BrandFrame: React.FC<{ sceneIndex: number }> = ({ sceneIndex }) => {
         />
       </div>
 
-      {/* Header Média */}
       <div
         style={{
           position: "absolute",
@@ -390,7 +466,6 @@ const BrandFrame: React.FC<{ sceneIndex: number }> = ({ sceneIndex }) => {
         </div>
       </div>
 
-      {/* Bandeau Ticker continu tout en bas */}
       <div
         style={{
           position: "absolute",
@@ -441,7 +516,7 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
     <div
       style={{
         position: "absolute",
-        bottom: 130,
+        bottom: 126,
         left: 48,
         right: 48,
         display: "flex",
@@ -462,12 +537,12 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
               fontWeight: 900,
               textTransform: "uppercase",
               color: isCurrent ? BG : "#FFFFFF",
-              backgroundColor: isCurrent ? ACCENT : "rgba(11,19,43,0.92)",
+              backgroundColor: isCurrent ? ACCENT : "rgba(11,19,43,0.94)",
               padding: "8px 18px",
               borderRadius: 10,
               lineHeight: 1.12,
-              border: isCurrent ? "none" : "2px solid rgba(255,255,255,0.18)",
-              transform: isCurrent ? "scale(1.08)" : "scale(1)",
+              border: isCurrent ? "none" : "2px solid rgba(255,255,255,0.2)",
+              transform: isCurrent ? "scale(1.09)" : "scale(1)",
             }}
           >
             {w.word}
@@ -480,35 +555,39 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
 
 // ---------- Scène 1 : HOOK ----------
 const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { frame, enter, exit, scaleOut, breathe, floatY } = useInOut(scene.duration);
-  const bob = Math.sin(frame / 7) * 7;
+  const { frame, enter, progress, breathe, floatY, shimmerX } = useSceneMotion(
+    scene.duration
+  );
+  const bob = Math.sin(frame / 6) * 8;
 
   return (
     <AbsoluteFill
       style={{
         justifyContent: "center",
         alignItems: "center",
-        padding: 54,
+        padding: 52,
         fontFamily: "Inter, Arial, sans-serif",
-        opacity: exit,
       }}
     >
       <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
       <div
         style={{
           position: "relative",
-          transform: `translateY(${floatY}px) scale(${enter * scaleOut * breathe})`,
+          transform: `translateY(${floatY}px) scale(${enter * breathe})`,
           display: "flex",
           flexDirection: "column",
           alignItems: "flex-start",
           width: "100%",
-          backgroundColor: "rgba(11,19,43,0.84)",
-          border: "2px solid rgba(255,255,255,0.18)",
+          backgroundColor: "rgba(11,19,43,0.88)",
+          border: "2px solid rgba(255,255,255,0.2)",
           borderLeft: `16px solid ${ACCENT}`,
           borderRadius: 24,
           padding: 52,
+          overflow: "hidden",
         }}
       >
+        <CardTimerBar progress={progress} />
+        <ShimmerOverlay x={shimmerX} />
         <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 30 }}>
           <div
             style={{
@@ -525,7 +604,7 @@ const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
             {scene.tag || "BREAKING"}
           </div>
           <div style={{ transform: `translateY(${bob}px)` }}>
-            <PixelLlama size={76} />
+            <PixelLlama size={80} />
           </div>
         </div>
         <h1
@@ -545,11 +624,13 @@ const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 2 : BIG STAT (Compteur animé + barres vivantes) ----------
+// ---------- Scène 2 : BIG STAT ----------
 const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { frame, enter, exit, scaleOut, breathe, floatY } = useInOut(scene.duration);
+  const { frame, enter, progress, breathe, floatY, shimmerX } = useSceneMotion(
+    scene.duration
+  );
   const animatedNumber = useAnimatedValue(scene.value, frame);
-  const barWidth = interpolate(frame, [0, 32], [0, 100], {
+  const barWidth = interpolate(frame, [0, 30], [0, 100], {
     extrapolateRight: "clamp",
   });
   const bars = [42, 68, 55, 88, 62, 95, 74];
@@ -561,7 +642,6 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
         alignItems: "center",
         padding: 52,
         fontFamily: "Inter, Arial, sans-serif",
-        opacity: exit,
       }}
     >
       <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
@@ -569,23 +649,23 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
       <div
         style={{
           position: "absolute",
-          bottom: 360,
-          left: 70,
-          right: 70,
-          height: 240,
+          bottom: 350,
+          left: 68,
+          right: 68,
+          height: 250,
           display: "flex",
           alignItems: "flex-end",
           justifyContent: "space-between",
           gap: 16,
-          opacity: 0.3,
+          opacity: 0.34,
         }}
       >
         {bars.map((h, i) => {
           const animH =
-            interpolate(frame, [i * 2, i * 2 + 20], [10, h], {
+            interpolate(frame, [i * 2, i * 2 + 18], [10, h], {
               extrapolateRight: "clamp",
             }) *
-            (0.92 + 0.08 * Math.sin(frame / 10 + i));
+            (0.88 + 0.12 * Math.sin(frame / 7 + i));
           return (
             <div
               key={i}
@@ -603,22 +683,23 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
       <div
         style={{
           position: "relative",
-          transform: `translateY(${(1 - enter) * 60 + floatY}px) scale(${scaleOut * breathe})`,
-          opacity: enter,
+          transform: `translateY(${(1 - enter) * 40 + floatY}px) scale(${breathe})`,
           textAlign: "center",
           width: "100%",
-          backgroundColor: "rgba(11,19,43,0.88)",
-          border: "2px solid rgba(255,255,255,0.18)",
-          borderTop: `12px solid ${ACCENT}`,
+          backgroundColor: "rgba(11,19,43,0.9)",
+          border: "2px solid rgba(255,255,255,0.2)",
           borderRadius: 26,
           padding: "56px 36px",
+          overflow: "hidden",
         }}
       >
+        <CardTimerBar progress={progress} />
+        <ShimmerOverlay x={shimmerX} />
         {scene.context && (
           <div
             style={{
               display: "inline-block",
-              backgroundColor: "rgba(255,122,89,0.18)",
+              backgroundColor: "rgba(255,122,89,0.2)",
               color: ACCENT,
               fontSize: 26,
               fontWeight: 900,
@@ -671,11 +752,12 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
 
 // ---------- Scène 3 : COMPARISON ----------
 const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { frame, exit, scaleOut, floatY } = useInOut(scene.duration);
-  const leftX = interpolate(frame, [0, 14], [-380, 0], { extrapolateRight: "clamp" });
-  const rightX = interpolate(frame, [4, 18], [380, 0], { extrapolateRight: "clamp" });
-  const fillLeft = interpolate(frame, [6, 28], [0, 72], { extrapolateRight: "clamp" });
-  const fillRight = interpolate(frame, [10, 32], [0, 96], { extrapolateRight: "clamp" });
+  const { frame, floatY, shimmerX } = useSceneMotion(scene.duration);
+  const leftX = interpolate(frame, [0, 12], [-340, 0], { extrapolateRight: "clamp" });
+  const rightX = interpolate(frame, [3, 15], [340, 0], { extrapolateRight: "clamp" });
+  const fillLeft = interpolate(frame, [4, 24], [0, 72], { extrapolateRight: "clamp" });
+  const fillRight = interpolate(frame, [8, 28], [0, 96], { extrapolateRight: "clamp" });
+  const vsScale = 1 + Math.sin(frame / 6) * 0.1;
 
   return (
     <AbsoluteFill
@@ -684,8 +766,7 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
         padding: 52,
         gap: 30,
         fontFamily: "Inter, Arial, sans-serif",
-        opacity: exit,
-        transform: `translateY(${floatY}px) scale(${scaleOut})`,
+        transform: `translateY(${floatY}px)`,
       }}
     >
       <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
@@ -694,25 +775,37 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
         style={{
           position: "relative",
           transform: `translateX(${leftX}px)`,
-          backgroundColor: "rgba(11,19,43,0.9)",
-          border: "2px solid rgba(255,255,255,0.2)",
+          backgroundColor: "rgba(11,19,43,0.92)",
+          border: "2px solid rgba(255,255,255,0.22)",
           borderLeft: "16px solid #FFFFFF",
           padding: "46px 40px",
           borderRadius: 20,
+          overflow: "hidden",
         }}
       >
+        <ShimmerOverlay x={shimmerX} />
         <div style={{ color: "#CBD5E1", fontSize: 30, fontWeight: 800, textTransform: "uppercase" }}>
           {scene.leftLabel}
         </div>
         <div style={{ color: "#FFFFFF", fontSize: 70, fontWeight: 900, marginTop: 10 }}>
           {scene.leftValue}
         </div>
-        <div style={{ marginTop: 22, height: 14, width: "100%", backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 7, overflow: "hidden" }}>
+        <div style={{ marginTop: 22, height: 14, width: "100%", backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 7, overflow: "hidden" }}>
           <div style={{ width: `${fillLeft}%`, height: "100%", backgroundColor: "#FFFFFF" }} />
         </div>
       </div>
 
-      <div style={{ position: "relative", textAlign: "center", color: ACCENT, fontWeight: 900, fontSize: 48, letterSpacing: 6 }}>
+      <div
+        style={{
+          position: "relative",
+          textAlign: "center",
+          color: ACCENT,
+          fontWeight: 900,
+          fontSize: 52,
+          letterSpacing: 6,
+          transform: `scale(${vsScale})`,
+        }}
+      >
         VS
       </div>
 
@@ -723,15 +816,17 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
           backgroundColor: ACCENT,
           padding: "46px 40px",
           borderRadius: 20,
+          overflow: "hidden",
         }}
       >
+        <ShimmerOverlay x={shimmerX} />
         <div style={{ color: BG, fontSize: 30, fontWeight: 800, textTransform: "uppercase", opacity: 0.85 }}>
           {scene.rightLabel}
         </div>
         <div style={{ color: BG, fontSize: 70, fontWeight: 900, marginTop: 10 }}>
           {scene.rightValue}
         </div>
-        <div style={{ marginTop: 22, height: 14, width: "100%", backgroundColor: "rgba(11,19,43,0.18)", borderRadius: 7, overflow: "hidden" }}>
+        <div style={{ marginTop: 22, height: 14, width: "100%", backgroundColor: "rgba(11,19,43,0.2)", borderRadius: 7, overflow: "hidden" }}>
           <div style={{ width: `${fillRight}%`, height: "100%", backgroundColor: BG }} />
         </div>
       </div>
@@ -741,16 +836,17 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
 
 // ---------- Scène 4 : LIST POINT ----------
 const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { frame, enter, exit, scaleOut, breathe, floatY } = useInOut(scene.duration);
-  const bob = Math.sin(frame / 8) * 6;
+  const { frame, enter, progress, breathe, floatY, shimmerX } = useSceneMotion(
+    scene.duration
+  );
+  const bob = Math.sin(frame / 7) * 7;
 
   return (
     <AbsoluteFill
       style={{
         justifyContent: "center",
-        padding: 54,
+        padding: 52,
         fontFamily: "Inter, Arial, sans-serif",
-        opacity: exit,
       }}
     >
       <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
@@ -758,21 +854,23 @@ const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
       <div
         style={{
           position: "relative",
-          transform: `translateY(${(1 - enter) * 50 + floatY}px) scale(${scaleOut * breathe})`,
-          opacity: enter,
-          backgroundColor: "rgba(11,19,43,0.9)",
-          border: "2px solid rgba(255,255,255,0.16)",
+          transform: `translateY(${(1 - enter) * 40 + floatY}px) scale(${breathe})`,
+          backgroundColor: "rgba(11,19,43,0.92)",
+          border: "2px solid rgba(255,255,255,0.2)",
           borderLeft: `14px solid ${ACCENT}`,
           borderRadius: 24,
           padding: "50px 44px",
+          overflow: "hidden",
         }}
       >
+        <CardTimerBar progress={progress} />
+        <ShimmerOverlay x={shimmerX} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ color: ACCENT, fontSize: 120, fontWeight: 900, lineHeight: 1 }}>
             {scene.number || "01"}
           </div>
           <div style={{ transform: `translateY(${bob}px)` }}>
-            <PixelLlama size={92} />
+            <PixelLlama size={94} />
           </div>
         </div>
         <div style={{ color: "#FFFFFF", fontSize: 68, fontWeight: 900, marginTop: 22, lineHeight: 1.08, textTransform: "uppercase" }}>
@@ -788,7 +886,9 @@ const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
 
 // ---------- Scène 5 : PRESS CARD ----------
 const PressCardScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { enter, exit, scaleOut, breathe, floatY } = useInOut(scene.duration);
+  const { enter, progress, breathe, floatY, shimmerX } = useSceneMotion(
+    scene.duration
+  );
   const rotate = interpolate(enter, [0, 1], [-4, -1.2]);
 
   return (
@@ -797,7 +897,6 @@ const PressCardScene: React.FC<{ scene: any }> = ({ scene }) => {
         justifyContent: "center",
         padding: 52,
         fontFamily: "Inter, Arial, sans-serif",
-        opacity: exit,
       }}
     >
       <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
@@ -805,15 +904,18 @@ const PressCardScene: React.FC<{ scene: any }> = ({ scene }) => {
       <div
         style={{
           position: "relative",
-          transform: `translateY(${floatY}px) rotate(${rotate}deg) scale(${enter * scaleOut * breathe})`,
+          transform: `translateY(${floatY}px) rotate(${rotate}deg) scale(${enter * breathe})`,
           backgroundColor: "#F8FAFC",
           color: BG,
           borderRadius: 20,
           padding: 46,
           boxShadow: "0 24px 60px rgba(0,0,0,0.45)",
           borderTop: `16px solid ${ACCENT}`,
+          overflow: "hidden",
         }}
       >
+        <CardTimerBar progress={progress} color={BG} />
+        <ShimmerOverlay x={shimmerX} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "3px solid #E2E8F0", paddingBottom: 18, marginBottom: 24 }}>
           <span style={{ fontSize: 28, fontWeight: 900, textTransform: "uppercase", letterSpacing: 2, color: ACCENT }}>
             {scene.source || "PRESS BRIEF"}
@@ -833,19 +935,22 @@ const PressCardScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- NOUVEAU : Scène 6 : TIMELINE (Frise chronologique animée) ----------
+// ---------- Scène 6 : TIMELINE (avec focus progressif qui bouge) ----------
 const TimelineScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { frame, exit, scaleOut, floatY } = useInOut(scene.duration);
+  const { frame, progress, floatY, shimmerX } = useSceneMotion(scene.duration);
   const steps = scene.steps || [];
+  const activeStep = Math.min(
+    Math.floor(progress * Math.max(steps.length, 1)),
+    Math.max(steps.length - 1, 0)
+  );
 
   return (
     <AbsoluteFill
       style={{
         justifyContent: "center",
-        padding: 54,
+        padding: 52,
         fontFamily: "Inter, Arial, sans-serif",
-        opacity: exit,
-        transform: `translateY(${floatY}px) scale(${scaleOut})`,
+        transform: `translateY(${floatY}px)`,
       }}
     >
       <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
@@ -853,19 +958,23 @@ const TimelineScene: React.FC<{ scene: any }> = ({ scene }) => {
       <div
         style={{
           position: "relative",
-          backgroundColor: "rgba(11,19,43,0.9)",
-          border: "2px solid rgba(255,255,255,0.16)",
+          backgroundColor: "rgba(11,19,43,0.92)",
+          border: "2px solid rgba(255,255,255,0.2)",
           borderRadius: 24,
           padding: 46,
+          overflow: "hidden",
         }}
       >
+        <CardTimerBar progress={progress} />
+        <ShimmerOverlay x={shimmerX} />
         <div style={{ color: ACCENT, fontSize: 42, fontWeight: 900, textTransform: "uppercase", marginBottom: 34, letterSpacing: 2 }}>
           {scene.title || "TIMELINE"}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
           {steps.map((step: any, i: number) => {
-            const s = spring({ frame: Math.max(0, frame - i * 10), fps: FPS, config: { damping: 14 } });
+            const s = spring({ frame: Math.max(0, frame - i * 8), fps: FPS, config: { damping: 14 } });
+            const isActive = i === activeStep;
             return (
               <div
                 key={i}
@@ -873,14 +982,18 @@ const TimelineScene: React.FC<{ scene: any }> = ({ scene }) => {
                   display: "flex",
                   alignItems: "center",
                   gap: 24,
-                  opacity: s,
-                  transform: `translateX(${(1 - s) * -40}px)`,
+                  opacity: isActive ? 1 : 0.55,
+                  transform: `translateX(${(1 - s) * -30}px) scale(${isActive ? 1.04 : 1})`,
+                  backgroundColor: isActive ? "rgba(255,122,89,0.14)" : "transparent",
+                  padding: "14px 16px",
+                  borderRadius: 14,
+                  borderLeft: isActive ? `6px solid ${ACCENT}` : "6px solid transparent",
                 }}
               >
                 <div
                   style={{
-                    minWidth: 130,
-                    backgroundColor: i === steps.length - 1 ? ACCENT : "#FFFFFF",
+                    minWidth: 132,
+                    backgroundColor: isActive ? ACCENT : "#FFFFFF",
                     color: BG,
                     fontSize: 34,
                     fontWeight: 900,
@@ -903,17 +1016,19 @@ const TimelineScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- NOUVEAU : Scène 7 : QUOTE (Citation choc plein écran) ----------
+// ---------- Scène 7 : QUOTE ----------
 const QuoteScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { enter, exit, scaleOut, breathe, floatY } = useInOut(scene.duration);
+  const { frame, enter, progress, breathe, floatY, shimmerX } = useSceneMotion(
+    scene.duration
+  );
+  const bob = Math.sin(frame / 7) * 6;
 
   return (
     <AbsoluteFill
       style={{
         justifyContent: "center",
-        padding: 58,
+        padding: 54,
         fontFamily: "Inter, Arial, sans-serif",
-        opacity: exit,
       }}
     >
       <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
@@ -921,15 +1036,23 @@ const QuoteScene: React.FC<{ scene: any }> = ({ scene }) => {
       <div
         style={{
           position: "relative",
-          transform: `translateY(${floatY}px) scale(${enter * scaleOut * breathe})`,
-          backgroundColor: "rgba(11,19,43,0.9)",
+          transform: `translateY(${floatY}px) scale(${enter * breathe})`,
+          backgroundColor: "rgba(11,19,43,0.92)",
           borderLeft: `16px solid ${ACCENT}`,
           borderRadius: 24,
           padding: 54,
+          overflow: "hidden",
         }}
       >
-        <div style={{ color: ACCENT, fontSize: 120, fontWeight: 900, lineHeight: 0.6, marginBottom: 24 }}>
-          “
+        <CardTimerBar progress={progress} />
+        <ShimmerOverlay x={shimmerX} />
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ color: ACCENT, fontSize: 120, fontWeight: 900, lineHeight: 0.6, marginBottom: 24 }}>
+            “
+          </div>
+          <div style={{ transform: `translateY(${bob}px)` }}>
+            <PixelLlama size={68} />
+          </div>
         </div>
         <div style={{ color: "#FFFFFF", fontSize: 56, fontWeight: 900, lineHeight: 1.18, marginBottom: 30 }}>
           {scene.text}
@@ -942,37 +1065,42 @@ const QuoteScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 8 : VISUAL (Zoom anti-watermark + 3 fallbacks SVG animés) ----------
+// ---------- Scène 8 : VISUAL ----------
 const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { frame, totalFrames, exit } = useInOut(scene.duration);
+  const { frame, totalFrames, progress } = useSceneMotion(scene.duration);
   const scale = interpolate(frame, [0, totalFrames], [1.18, 1.28], {
     extrapolateRight: "clamp",
   });
 
+  if (!scene.imageFile) {
+    return (
+      <RichFallbackCard
+        variant={scene.fallbackVariant ?? 0}
+        keyword={scene.keyword}
+        progress={progress}
+        frame={frame}
+      />
+    );
+  }
+
   return (
-    <AbsoluteFill style={{ overflow: "hidden", opacity: exit }}>
-      {scene.imageFile ? (
-        <>
-          <Img
-            src={staticFile(scene.imageFile)}
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              transform: `scale(${scale})`,
-              filter: "brightness(0.8) contrast(1.1)",
-            }}
-          />
-          <AbsoluteFill
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(11,19,43,0.68) 0%, rgba(11,19,43,0.12) 40%, rgba(11,19,43,0.9) 100%)",
-            }}
-          />
-        </>
-      ) : (
-        <AnimatedSvgFallback variant={scene.fallbackVariant ?? 0} />
-      )}
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      <Img
+        src={staticFile(scene.imageFile)}
+        style={{
+          width: "100%",
+          height: "100%",
+          objectFit: "cover",
+          transform: `scale(${scale})`,
+          filter: "brightness(0.8) contrast(1.1)",
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(11,19,43,0.68) 0%, rgba(11,19,43,0.12) 40%, rgba(11,19,43,0.9) 100%)",
+        }}
+      />
       {scene.keyword && (
         <div
           style={{
@@ -1051,18 +1179,11 @@ const OutroScene: React.FC = () => {
 
 // ---------- Assemblage Principal ----------
 export const MainVideo: React.FC = () => {
-  const frame = useCurrentFrame();
   const scenes = data.scenes || [];
   const lastEnd =
     scenes.length > 0
       ? scenes[scenes.length - 1].start + scenes[scenes.length - 1].duration
       : 0;
-
-  const currentTimeSec = frame / FPS;
-  let currentSceneIdx = scenes.findIndex(
-    (s: any) => currentTimeSec >= s.start && currentTimeSec < s.start + s.duration
-  );
-  if (currentSceneIdx === -1) currentSceneIdx = Math.max(0, scenes.length - 1);
 
   return (
     <AbsoluteFill style={{ backgroundColor: BG }}>
@@ -1095,7 +1216,7 @@ export const MainVideo: React.FC = () => {
         <OutroScene />
       </Sequence>
 
-      <BrandFrame sceneIndex={currentSceneIdx} />
+      <BrandFrame />
     </AbsoluteFill>
   );
 };
