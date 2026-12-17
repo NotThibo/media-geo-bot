@@ -79,7 +79,6 @@ def generate_sfx_files(out_dir):
                 t = i / sample_rate
                 freq = 120 + 40 * math.sin(math.pi * (t / dur))
                 env = math.sin(math.pi * (t / dur)) ** 2
-                # Mélange sinus grave + très léger bruit filtré simulé
                 wave_val = 0.6 * math.sin(2 * math.pi * freq * t) + 0.4 * math.sin(2 * math.pi * freq * 2.7 * t)
                 val = int(env * 0.14 * 32767 * wave_val)
                 wf.writeframes(struct.pack("<h", val))
@@ -95,7 +94,7 @@ def generate_sfx_files(out_dir):
             wf.setframerate(sample_rate)
             for i in range(n):
                 t = i / sample_rate
-                freq = 587.33 if t < 0.09 else 880.0  # D5 -> A5
+                freq = 587.33 if t < 0.09 else 880.0
                 env = max(0.0, 1.0 - (t / dur)) ** 1.4
                 val = int(env * 0.2 * 32767 * math.sin(2 * math.pi * freq * t))
                 wf.writeframes(struct.pack("<h", val))
@@ -191,12 +190,19 @@ AVAILABLE SOURCES:
 
 STRICT RULES:
 - Editorial tone: sharp, rigorous on facts, but young, punchy, and conversational on form.
+- **RETENTION RULE**:
+  - Open with a shocking, counter-intuitive claim in Scene 0 (no slow "Hello" or "In this video").
+  - Include a subtle re-hook every 30-35 seconds ("Here's the part nobody talks about...", "But it gets worse...", "And that's when everything changed.").
+  - End with a polarizing debate question to drive comments.
+- **TITLE & DESCRIPTION RULE**:
+  - "title": A click-worthy, high-curiosity, bold hook under 60 characters (e.g. "99% of the Internet Runs Through This Fragile Wire", "One Tiny Island Holds the Entire World Hostage"). Do NOT make it boring or academic.
+  - "caption": 1 short punchy hook sentence + 1 polarizing question for comments + 4 targeted hashtags (2 broad niche like #geopolitics #tech + 2 topic-specific, NO #fyp or #viral).
 - Assign a short "series" badge (2 words max, uppercase): e.g. "RESOURCE WAR", "TECH POWER", "SUPPLY CHAIN", "DATA BRIEF".
 - Provide a "ticker" string of 5-7 short uppercase keywords separated by " • " for the scrolling bottom news ticker.
 - Split into **20 to 24 fast scenes** (each narration takes 5 to 8 seconds to speak).
 - **DUO VOICE RULE**:
   - Include **2 to 3 "question" scenes** spoken by a curious female sidekick voice ("speaker": "sidekick").
-  - Keep "question" scenes SHORT and punchy (1 sentence, 3-5 seconds, e.g. "Wait, why can't anyone else just build this?", "Hold on, so how bad would a shutdown really be?").
+  - Keep "question" scenes SHORT and punchy (1 sentence, 3-5 seconds).
   - Place one right after the hook (scene 1 or 2) and 1-2 in the middle of the video to re-hook the viewer.
 - **VARIETY RULE**:
   - Use **MAX 2 "press_card" scenes**.
@@ -221,8 +227,8 @@ Return ONLY valid JSON matching this structure:
   "bgColor": {json.dumps(BG_COLOR)},
   "series": "TECH POWER",
   "ticker": "GLOBAL SUPPLY CHAIN • DATA BRIEF • GEOPOLITICS • 2026",
-  "title": "Short catchy video title",
-  "caption": "Engaging English caption with 5 relevant hashtags",
+  "title": "Short catchy click-worthy title under 60 chars",
+  "caption": "Hook sentence. Debate question? #geopolitics #tech #topic1 #topic2",
   "sources": {json.dumps(sources)},
   "topic_line": {json.dumps(topic)},
   "scenes": [ ... ]
@@ -234,7 +240,7 @@ Return ONLY valid JSON matching this structure:
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
-            temperature=0.55,
+            temperature=0.6,
         ),
     )
     return json.loads(response.text)
@@ -279,7 +285,6 @@ def get_duration(mp3_path):
 
 
 def download_image(image_prompt, out_path, max_retries=3):
-    """Télécharge l'illustration avec 3 tentatives pour éviter les micro rate-limits."""
     full_prompt = STYLE_PREFIX + image_prompt
     encoded = urllib.parse.quote(full_prompt)
     url = f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&nologo=true"
@@ -312,7 +317,7 @@ def main():
     research_brief, sources = research_topic(client, topic)
     print(f"Found {len(sources)} verified sources.")
 
-    print("Generating storyboard (~2m30, duo voix + SFX)...")
+    print("Generating storyboard (~2m30, duo voix + SFX + retention)...")
     data = generate_storyboard(client, topic, research_brief, sources)
 
     current_time = 0.0
@@ -358,7 +363,6 @@ def main():
 
         time.sleep(2)
 
-    # Zéro trou : si une scène 'visual' n'a pas d'image, on réutilise une vraie image existante
     if available_images:
         for i, scene in enumerate(data["scenes"]):
             if not scene.get("imageFile"):
