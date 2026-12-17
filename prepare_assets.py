@@ -283,4 +283,12 @@ def main():
     data["outroDuration"] = 3.0
     data["totalDuration"] = round(current_time + data["outroDuration"], 3)
 
-    data_path = os.path.join(PUBLIC_DIR, "data.json
+    data_path = os.path.join(PUBLIC_DIR, "data.json")
+    with open(data_path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+
+    print(f"Done! Total duration: {data['totalDuration']}s -> {data_path}")
+
+
+if __name__ == "__main__":
+    main()
