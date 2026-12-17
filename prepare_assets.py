@@ -10,35 +10,33 @@ from google import genai
 from google.genai import types
 from google.genai.errors import ClientError, ServerError
 
-# ================= IDENTITÉ DU MÉDIA =================
-MEDIA_NAME = "LLAMA"           # Change par le nom final de ton média/lama
-ACCENT_COLOR = "#FF7A59"       # Corail doux sur bleu marine #0B132B
+# ================= IDENTITÉ DU MÉDIA (VERROUILLÉE) =================
+MEDIA_NAME = "LLAMA"
+ACCENT_COLOR = "#FF7A59"       # Corail signature
 BG_COLOR = "#0B132B"           # Bleu marine profond
 VOICES = [
-    "en-US-AndrewNeural",
+    "en-US-BrianMultilingualNeural",  # Voix beaucoup plus naturelle et moderne
+    "en-US-AndrewMultilingualNeural",
     "en-US-ChristopherNeural",
-    "en-US-EricNeural",
     "en-US-GuyNeural",
 ]
-VOICE_RATE = "+8%"
-# =====================================================
+VOICE_RATE = "+10%"
+# ==================================================================
 
 SUJETS_FILE = "sujets.txt"
 PUBLIC_DIR = "public"
 MODEL_NAME = "gemini-3.5-flash-lite"
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
-# Charte graphique verrouillée pour les scènes illustrées
 STYLE_PREFIX = (
-    "clean minimalist editorial illustration, geometric flat poster style, "
-    "deep navy blue background (#0B132B), crisp white and soft coral (#FF7A59) accents, "
-    "subtle pixel-art inspired texture, high contrast, vertical 9:16 composition, "
-    "no text, no words, no letters, no watermark. Scene: "
+    "ultra crisp modern editorial vector illustration, bold minimalist graphic poster, "
+    "clearly recognizable subject, deep navy blue background (#0B132B), crisp white and coral (#FF7A59) accents, "
+    "flat geometric shapes, high contrast, vertical 9:16 composition, "
+    "no text, no words, no letters, no watermark. Subject: "
 )
 
 
 def call_gemini_with_retry(client, contents, config, max_retries=4):
-    """Réessaie automatiquement en cas de pic de demande (503) ou de limite temporaire (429)."""
     for attempt in range(1, max_retries + 1):
         try:
             return client.models.generate_content(
@@ -70,10 +68,9 @@ def get_next_topic():
 
 
 def research_topic(client, topic):
-    """Tente une recherche Google Search ; si quota 429, bascule en mode direct sans planter."""
     prompt = f"""
 Research the following topic in depth: "{topic}".
-Provide verified key facts, statistics, dates, historical context, consequences, and major actors.
+Provide verified key facts, statistics, dates, press headlines, consequences, and major actors.
 Write a detailed, strictly factual research brief with bullet points and exact figures.
 """
     try:
@@ -111,7 +108,6 @@ Write a detailed, strictly factual research brief with bullet points and exact f
 
 
 def generate_storyboard(client, topic, research_brief, sources):
-    """Génère un storyboard de 2m20 à 2m35 (20 à 24 scènes)."""
     sources_text = (
         "\n".join([f"- {s['title']}: {s['url']}" for s in sources])
         if sources
@@ -119,7 +115,7 @@ def generate_storyboard(client, topic, research_brief, sources):
     )
 
     prompt = f"""
-You are the editor-in-chief of "{MEDIA_NAME}", a sharp, fast-paced vertical media brand (inspired by Blik, Brut, and Vox) covering Tech & Resource Geopolitics in English.
+You are the editor-in-chief of "{MEDIA_NAME}", a sharp, modern 2026 vertical media brand (inspired by Blik, Brut, and Vox) covering Tech & Resource Geopolitics in English.
 Create an engaging **2 minute 20 second to 2 minute 35 second** vertical video (140-155 seconds) on: "{topic}"
 
 VERIFIED RESEARCH BRIEF (use ONLY these facts and numbers, do NOT invent any statistic):
@@ -129,16 +125,18 @@ AVAILABLE SOURCES:
 {sources_text}
 
 STRICT RULES:
-- Editorial tone: sharp, investigative, engaging, zero filler, no emojis, no asterisks.
+- Editorial tone: sharp, rigorous on facts, but young, punchy, and conversational on form (like a smart friend explaining geopolitics, zero stiff TV news jargon).
+- Use natural spoken phrasing ("Here is the wild part", "Turns out", "Basically", "And that is the catch").
 - Assign a short "series" badge (2 words max, uppercase): e.g. "RESOURCE WAR", "TECH POWER", "SUPPLY CHAIN", "DATA BRIEF".
-- Split into **20 to 24 fast scenes** (each narration takes 5 to 8 seconds to speak, so total is ~145s).
-- Mix visual types dynamically: include **6 to 8 "visual" scenes** spread across the video, and keep the rest as high-contrast motion-design data/text scenes.
+- Split into **20 to 24 fast scenes** (each narration takes 5 to 8 seconds to speak).
+- Include **at least 2 "press_card" scenes** (simulated news article/report cards citing real facts/sources) and **5 to 7 "visual" scenes**.
 - Available scene "type" values and exact required fields:
   1. "hook": {{"type": "hook", "narration": "...", "headline": "Short 4-6 word punchy hook", "tag": "1-2 word badge"}}
   2. "big_stat": {{"type": "big_stat", "narration": "...", "value": "90%", "label": "short explanation under 8 words"}}
   3. "comparison": {{"type": "comparison", "narration": "...", "leftLabel": "...", "leftValue": "...", "rightLabel": "...", "rightValue": "..."}}
   4. "list_point": {{"type": "list_point", "narration": "...", "number": "01", "title": "Short title", "body": "One punchy line"}}
-  5. "visual": {{"type": "visual", "narration": "...", "keyword": "1-3 WORDS", "image_prompt": "English visual metaphor description, no real politician faces, no text"}}
+  5. "press_card": {{"type": "press_card", "narration": "...", "source": "Bloomberg / Reuters / Official Report", "headline": "Short realistic headline summarizing the fact", "highlight": "Key 2-4 word stat or quote"}}
+  6. "visual": {{"type": "visual", "narration": "...", "keyword": "1-3 WORDS", "image_prompt": "Very concrete, simple, recognizable object or scene, no real politician faces, no text"}}
 
 Scene 0 MUST be type "hook". Last scene should be a sharp takeaway or debate question.
 
@@ -147,7 +145,7 @@ Return ONLY valid JSON matching this structure:
   "mediaName": {json.dumps(MEDIA_NAME)},
   "accentColor": {json.dumps(ACCENT_COLOR)},
   "bgColor": {json.dumps(BG_COLOR)},
-  "series": "RESOURCE WAR",
+  "series": "TECH POWER",
   "title": "Short catchy video title",
   "caption": "Engaging English caption with 5 relevant hashtags",
   "sources": {json.dumps(sources)},
@@ -161,14 +159,13 @@ Return ONLY valid JSON matching this structure:
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
-            temperature=0.5,
+            temperature=0.55,
         ),
     )
     return json.loads(response.text)
 
 
 async def generate_scene_audio_with_retry(text, mp3_path):
-    """Génère le MP3 avec retry automatique et changement de voix en cas de coupure."""
     last_error = None
     for attempt in range(4):
         voice = VOICES[attempt % len(VOICES)]
@@ -206,7 +203,6 @@ def get_duration(mp3_path):
 
 
 def download_image(image_prompt, out_path):
-    """Télécharge l'illustration via Pollinations.ai sans planter en cas d'erreur 402/429."""
     full_prompt = STYLE_PREFIX + image_prompt
     encoded = urllib.parse.quote(full_prompt)
     url = f"https://image.pollinations.ai/prompt/{encoded}?width=1080&height=1920&nologo=true"
@@ -217,7 +213,7 @@ def download_image(image_prompt, out_path):
             f.write(r.content)
         return True
     except Exception as e:
-        print(f"Image non générée ({e}). Fallback sur fond motion design bleu marine.")
+        print(f"Image non générée ({e}). Fallback sur fond graphique animé.")
         return False
 
 
@@ -234,7 +230,7 @@ def main():
     research_brief, sources = research_topic(client, topic)
     print(f"Found {len(sources)} verified sources.")
 
-    print("Generating storyboard (~2m30)...")
+    print("Generating storyboard (~2m30, style 2026)...")
     data = generate_storyboard(client, topic, research_brief, sources)
 
     current_time = 0.0
@@ -246,9 +242,8 @@ def main():
         audio_path = os.path.join(PUBLIC_DIR, audio_filename)
 
         words = asyncio.run(generate_scene_audio_with_retry(scene["narration"], audio_path))
-        duration = get_duration(audio_path) + 0.15
+        duration = get_duration(audio_path) + 0.12
 
-        # Sécurité : si edge-tts ne renvoie pas WordBoundary, on répartit les mots uniformément
         if not words and scene.get("narration"):
             tokens = scene["narration"].split()
             step = duration / max(len(tokens), 1)
@@ -273,7 +268,6 @@ def main():
 
         time.sleep(2)
 
-    # Réutilise les images téléchargées en fond flouté sur les scènes texte
     if available_images:
         for i, scene in enumerate(data["scenes"]):
             if not scene.get("imageFile"):
