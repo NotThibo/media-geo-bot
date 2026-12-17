@@ -8,6 +8,7 @@ GMAIL_USER = os.environ.get("GMAIL_USER")
 GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 VIDEO_PATH = "out/video_finale.mp4"
 COMPRESSED_PATH = "out/video_email.mp4"
+THUMB_PATH = "out/thumbnail.png"
 DATA_PATH = "public/data.json"
 SUJETS_FILE = "sujets.txt"
 MAX_MB = 22.0  # Limite Gmail = 25 Mo (on garde une marge)
@@ -73,6 +74,16 @@ def main():
             subtype="mp4",
             filename="video_finale.mp4",
         )
+
+    if os.path.exists(THUMB_PATH):
+        with open(THUMB_PATH, "rb") as f:
+            msg.add_attachment(
+                f.read(),
+                maintype="image",
+                subtype="png",
+                filename="thumbnail.png",
+            )
+        print("Miniature thumbnail.png ajoutée au mail.")
 
     with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
         smtp.login(GMAIL_USER, GMAIL_APP_PASSWORD)
