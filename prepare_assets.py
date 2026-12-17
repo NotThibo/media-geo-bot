@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import asyncio
 import subprocess
 import urllib.parse
@@ -7,6 +8,7 @@ import requests
 import edge_tts
 from google import genai
 from google.genai import types
+from google.genai.errors import ClientError
 
 # ================= IDENTITÉ DU MÉDIA =================
 MEDIA_NAME = "SIGNAL"          # Change par le nom de ton média
@@ -37,42 +39,52 @@ def get_next_topic():
 
 
 def research_topic(client, topic):
-    """Double-check des faits et chiffres sur le web (toutes langues) + extraction des URLs sources."""
+    """Tente une recherche Google Search ; si quota 429, bascule en mode direct sans planter."""
     prompt = f"""
-Research the following topic carefully using Google Search: "{topic}".
-Verify key facts, recent numbers, dates, and major actors.
-You may use authoritative sources in ANY language (English, French, Spanish, German, etc.).
+Research the following topic carefully: "{topic}".
+Provide verified key facts, numbers, dates, and major actors.
 Write a concise, strictly factual research brief with bullet points and exact figures.
-Double-check that every number strictly matches the retrieved sources.
 """
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            tools=[types.Tool(google_search=types.GoogleSearch())],
-            temperature=0.2,
-        ),
-    )
-
-    sources = []
-    seen_urls = set()
-    if response.candidates and response.candidates[0].grounding_metadata:
-        gm = response.candidates[0].grounding_metadata
-        for chunk in getattr(gm, "grounding_chunks", []) or []:
-            web = getattr(chunk, "web", None)
-            if web and web.uri and web.uri not in seen_urls:
-                seen_urls.add(web.uri)
-                sources.append({
-                    "title": web.title or "Source",
-                    "url": web.uri,
-                })
-
-    return response.text, sources[:3]
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                temperature=0.2,
+            ),
+        )
+        sources = []
+        seen_urls = set()
+        if response.candidates and response.candidates[0].grounding_metadata:
+            gm = response.candidates[0].grounding_metadata
+            for chunk in getattr(gm, "grounding_chunks", []) or []:
+                web = getattr(chunk, "web", None)
+                if web and web.uri and web.uri not in seen_urls:
+                    seen_urls.add(web.uri)
+                    sources.append({
+                        "title": web.title or "Source",
+                        "url": web.uri,
+                    })
+        return response.text, sources[:3]
+    except ClientError as e:
+        print(f"Google Search unavailable ({e}). Falling back to standard research brief...")
+        time.sleep(5)
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=prompt,
+            config=types.GenerateContentConfig(temperature=0.2),
+        )
+        return response.text, []
 
 
 def generate_storyboard(client, topic, research_brief, sources):
     """Génère le storyboard JSON calibré sur la charte éditoriale du média."""
-    sources_text = "\n".join([f"- {s['title']}: {s['url']}" for s in sources])
+    sources_text = (
+        "\n".join([f"- {s['title']}: {s['url']}" for s in sources])
+        if sources
+        else "Use well-established public facts only."
+    )
 
     prompt = f"""
 You are the editor-in-chief of "{MEDIA_NAME}", a sharp, fast-paced vertical media brand (inspired by Brut, Blik, and Vox) covering Tech & Resource Geopolitics in English.
@@ -110,6 +122,7 @@ Return ONLY valid JSON matching this structure:
   "scenes": [ ... ]
 }}
 """
+    time.sleep(5)
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=prompt,
