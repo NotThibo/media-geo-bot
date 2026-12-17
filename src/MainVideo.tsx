@@ -21,7 +21,7 @@ const TICKER =
   "GEOPOLITICS • TECH POWER • SUPPLY CHAIN • DATA BRIEF • 2026";
 const FPS = 30;
 
-// ---------- Mascotte Lama en Pixel Art ----------
+// ---------- Mascotte Lama principale (Expert) ----------
 const PixelLlama: React.FC<{ size?: number; blink?: boolean }> = ({
   size = 64,
   blink = false,
@@ -50,6 +50,39 @@ const PixelLlama: React.FC<{ size?: number; blink?: boolean }> = ({
     <rect x="13" y="10" width="1" height="2" fill="#E2E8F0" />
     <rect x="6" y="13" width="1.5" height="2" fill="#E2E8F0" />
     <rect x="10.5" y="13" width="1.5" height="2" fill="#E2E8F0" />
+  </svg>
+);
+
+// ---------- 2e Mascotte Pixel Art (Sidekick féminine qui pose les questions) ----------
+const SidekickLlama: React.FC<{ size?: number }> = ({ size = 110 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    style={{ imageRendering: "pixelated", transform: "scaleX(-1)" }}
+  >
+    {/* Oreilles */}
+    <rect x="4" y="1" width="1" height="2" fill="#FFE5DC" />
+    <rect x="6" y="1" width="1" height="2" fill="#FFE5DC" />
+    {/* Petit casque / visière stylé */}
+    <rect x="2.5" y="2.2" width="5.5" height="1.3" fill="#38BDF8" />
+    {/* Tête */}
+    <rect x="3" y="3.5" width="5" height="3.5" fill={ACCENT} />
+    {/* Museau */}
+    <rect x="2" y="5" width="2" height="2" fill="#FFE5DC" />
+    <rect x="2" y="5" width="1" height="1" fill={BG} />
+    {/* Œil */}
+    <rect x="4" y="4.2" width="1" height="1" fill={BG} />
+    {/* Cou */}
+    <rect x="5" y="7" width="3" height="3" fill={ACCENT} />
+    {/* Foulard blanc */}
+    <rect x="4.5" y="7.5" width="4" height="1.2" fill="#FFFFFF" />
+    {/* Corps */}
+    <rect x="5" y="9" width="8" height="4" fill={ACCENT} />
+    <rect x="13" y="10" width="1" height="2" fill="#E86040" />
+    {/* Pattes */}
+    <rect x="6" y="13" width="1.5" height="2" fill="#FFE5DC" />
+    <rect x="10.5" y="13" width="1.5" height="2" fill="#FFE5DC" />
   </svg>
 );
 
@@ -243,120 +276,6 @@ const SubtleSceneBackdrop: React.FC<{ imageFile?: string }> = ({ imageFile }) =>
   );
 };
 
-// ---------- Fallbacks plein écran ultra-denses (plus jamais de vide) ----------
-const RichFallbackCard: React.FC<{
-  variant: number;
-  keyword?: string;
-  progress: number;
-  frame: number;
-}> = ({ variant, keyword, progress, frame }) => {
-  const rot = (frame * 3) % 360;
-  const p = 0.65 + Math.sin(frame / 7) * 0.35;
-  const bars = [38, 65, 88, 52, 96, 60, 82, 44, 92, 68, 56, 78];
-
-  return (
-    <AbsoluteFill
-      style={{
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 52,
-        fontFamily: "Inter, Arial, sans-serif",
-      }}
-    >
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          backgroundColor: "rgba(11,19,43,0.92)",
-          border: "2px solid rgba(255,255,255,0.18)",
-          borderRadius: 26,
-          padding: "56px 40px",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: 32,
-        }}
-      >
-        <CardTimerBar progress={progress} />
-
-        <div
-          style={{
-            backgroundColor: "rgba(255,122,89,0.18)",
-            color: ACCENT,
-            fontSize: 26,
-            fontWeight: 900,
-            padding: "8px 20px",
-            borderRadius: 8,
-            letterSpacing: 3,
-          }}
-        >
-          ● SYSTEM ALERT
-        </div>
-
-        {keyword && (
-          <div
-            style={{
-              color: "#FFFFFF",
-              fontSize: 78,
-              fontWeight: 900,
-              textAlign: "center",
-              lineHeight: 1.05,
-              textTransform: "uppercase",
-            }}
-          >
-            {keyword}
-          </div>
-        )}
-
-        {variant === 0 && (
-          <svg width="420" height="420" viewBox="0 0 200 200">
-            <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="2" />
-            <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="2" strokeDasharray="8 6" />
-            <circle cx="100" cy="100" r="32" fill="none" stroke={ACCENT} strokeWidth="3" />
-            <line x1="100" y1="100" x2="100" y2="12" stroke={ACCENT} strokeWidth="5" transform={`rotate(${rot} 100 100)`} />
-            <circle cx="148" cy="70" r="7" fill={ACCENT} />
-            <circle cx="62" cy="136" r="6" fill="#FFFFFF" />
-          </svg>
-        )}
-
-        {variant === 1 && (
-          <svg width="560" height="320" viewBox="0 0 300 180">
-            <line x1="40" y1="90" x2="150" y2="35" stroke={ACCENT} strokeWidth="3" />
-            <line x1="150" y1="35" x2="260" y2="95" stroke="#FFFFFF" strokeWidth="3" />
-            <line x1="40" y1="90" x2="140" y2="145" stroke="#FFFFFF" strokeWidth="3" />
-            <line x1="140" y1="145" x2="260" y2="95" stroke={ACCENT} strokeWidth="3" />
-            <line x1="150" y1="35" x2="140" y2="145" stroke="rgba(255,255,255,0.35)" strokeWidth="2" strokeDasharray="6 4" />
-            <circle cx="40" cy="90" r={10 * p + 5} fill={ACCENT} />
-            <circle cx="150" cy="35" r={12 * p + 5} fill="#FFFFFF" />
-            <circle cx="260" cy="95" r={11 * p + 5} fill={ACCENT} />
-            <circle cx="140" cy="145" r={9 * p + 5} fill="#FFFFFF" />
-          </svg>
-        )}
-
-        {variant === 2 && (
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 14, height: 260, width: "100%", justifyContent: "center" }}>
-            {bars.map((h, i) => {
-              const mult = 0.45 + 0.55 * Math.sin(frame / 5 + i * 0.6);
-              return (
-                <div
-                  key={i}
-                  style={{
-                    width: 28,
-                    height: `${h * mult}%`,
-                    backgroundColor: i % 2 === 0 ? ACCENT : "#FFFFFF",
-                    borderRadius: 10,
-                  }}
-                />
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </AbsoluteFill>
-  );
-};
-
 // ---------- Barre de progression + Header + Ticker continu ----------
 const BrandFrame: React.FC = () => {
   const frame = useCurrentFrame();
@@ -499,7 +418,10 @@ const BrandFrame: React.FC = () => {
 };
 
 // ---------- Sous-titres dynamiques mot à mot ----------
-const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
+const Subtitles: React.FC<{ words: any[]; isSidekick?: boolean }> = ({
+  words,
+  isSidekick = false,
+}) => {
   const frame = useCurrentFrame();
   const t = frame / FPS;
   if (!words || words.length === 0) return null;
@@ -511,6 +433,7 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
   }
   const chunkStart = Math.floor(activeIdx / 3) * 3;
   const visible = words.slice(chunkStart, chunkStart + 3);
+  const highlightColor = isSidekick ? "#38BDF8" : ACCENT;
 
   return (
     <div
@@ -537,7 +460,7 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
               fontWeight: 900,
               textTransform: "uppercase",
               color: isCurrent ? BG : "#FFFFFF",
-              backgroundColor: isCurrent ? ACCENT : "rgba(11,19,43,0.94)",
+              backgroundColor: isCurrent ? highlightColor : "rgba(11,19,43,0.94)",
               padding: "8px 18px",
               borderRadius: 10,
               lineHeight: 1.12,
@@ -550,6 +473,123 @@ const Subtitles: React.FC<{ words: any[] }> = ({ words }) => {
         );
       })}
     </div>
+  );
+};
+
+// ---------- NOUVEAU : Scène QUESTION (2e voix féminine + bulle animée) ----------
+const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
+  const { frame, enter, progress, breathe, floatY } = useSceneMotion(
+    scene.duration
+  );
+  const bob = Math.sin(frame / 6) * 8;
+
+  return (
+    <AbsoluteFill
+      style={{
+        justifyContent: "center",
+        alignItems: "center",
+        padding: 52,
+        fontFamily: "Inter, Arial, sans-serif",
+      }}
+    >
+      <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
+
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-end",
+          gap: 20,
+          transform: `translateY(${floatY}px)`,
+        }}
+      >
+        {/* Bulle de dialogue blanche / cyan */}
+        <div
+          style={{
+            position: "relative",
+            width: "100%",
+            backgroundColor: "#FFFFFF",
+            color: BG,
+            borderRadius: 28,
+            padding: "46px 44px",
+            boxShadow: "0 24px 60px rgba(0,0,0,0.45)",
+            border: "6px solid #38BDF8",
+            transform: `scale(${enter * breathe})`,
+            overflow: "hidden",
+          }}
+        >
+          <CardTimerBar progress={progress} color="#38BDF8" />
+          <div
+            style={{
+              display: "inline-block",
+              backgroundColor: "#38BDF8",
+              color: BG,
+              fontSize: 24,
+              fontWeight: 900,
+              padding: "6px 18px",
+              borderRadius: 8,
+              marginBottom: 22,
+              textTransform: "uppercase",
+              letterSpacing: 2,
+            }}
+          >
+            {scene.tag || "QUICK QUESTION"}
+          </div>
+          <div
+            style={{
+              fontSize: 64,
+              fontWeight: 900,
+              lineHeight: 1.1,
+              color: BG,
+            }}
+          >
+            “{scene.question || scene.narration}”
+          </div>
+        </div>
+
+        {/* Triangle de la bulle */}
+        <div
+          style={{
+            width: 0,
+            height: 0,
+            marginRight: 95,
+            marginTop: -22,
+            borderLeft: "22px solid transparent",
+            borderRight: "22px solid transparent",
+            borderTop: "28px solid #38BDF8",
+          }}
+        />
+
+        {/* Personnage Sidekick animé */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 18,
+            marginRight: 16,
+            transform: `translateY(${bob}px)`,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "rgba(11,19,43,0.92)",
+              color: "#38BDF8",
+              border: "2px solid #38BDF8",
+              fontSize: 24,
+              fontWeight: 900,
+              padding: "8px 18px",
+              borderRadius: 10,
+              letterSpacing: 2,
+            }}
+          >
+            WAIT A SEC...
+          </div>
+          <SidekickLlama size={126} />
+        </div>
+      </div>
+    </AbsoluteFill>
   );
 };
 
@@ -624,7 +664,7 @@ const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 2 : BIG STAT ----------
+// ---------- Scène 2 : BIG STAT (3 styles variés) ----------
 const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
   const { frame, enter, progress, breathe, floatY, shimmerX } = useSceneMotion(
     scene.duration
@@ -633,7 +673,11 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
   const barWidth = interpolate(frame, [0, 30], [0, 100], {
     extrapolateRight: "clamp",
   });
+  const variant = (scene.fallbackVariant ?? 0) % 3;
   const bars = [42, 68, 55, 88, 62, 95, 74];
+  const circleOffset = interpolate(frame, [0, 32], [283, 65], {
+    extrapolateRight: "clamp",
+  });
 
   return (
     <AbsoluteFill
@@ -646,39 +690,64 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
     >
       <SubtleSceneBackdrop imageFile={scene.bgImageFile} />
 
-      <div
-        style={{
-          position: "absolute",
-          bottom: 350,
-          left: 68,
-          right: 68,
-          height: 250,
-          display: "flex",
-          alignItems: "flex-end",
-          justifyContent: "space-between",
-          gap: 16,
-          opacity: 0.34,
-        }}
-      >
-        {bars.map((h, i) => {
-          const animH =
-            interpolate(frame, [i * 2, i * 2 + 18], [10, h], {
-              extrapolateRight: "clamp",
-            }) *
-            (0.88 + 0.12 * Math.sin(frame / 7 + i));
-          return (
-            <div
-              key={i}
-              style={{
-                flex: 1,
-                height: `${animH}%`,
-                backgroundColor: i === 5 ? ACCENT : "#FFFFFF",
-                borderRadius: "10px 10px 0 0",
-              }}
-            />
-          );
-        })}
-      </div>
+      {variant === 0 && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: 350,
+            left: 68,
+            right: 68,
+            height: 250,
+            display: "flex",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            gap: 16,
+            opacity: 0.34,
+          }}
+        >
+          {bars.map((h, i) => {
+            const animH =
+              interpolate(frame, [i * 2, i * 2 + 18], [10, h], {
+                extrapolateRight: "clamp",
+              }) *
+              (0.88 + 0.12 * Math.sin(frame / 7 + i));
+            return (
+              <div
+                key={i}
+                style={{
+                  flex: 1,
+                  height: `${animH}%`,
+                  backgroundColor: i === 5 ? ACCENT : "#FFFFFF",
+                  borderRadius: "10px 10px 0 0",
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {variant === 1 && (
+        <svg
+          width="520"
+          height="520"
+          viewBox="0 0 100 100"
+          style={{ position: "absolute", opacity: 0.25 }}
+        >
+          <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="6" />
+          <circle
+            cx="50"
+            cy="50"
+            r="45"
+            fill="none"
+            stroke={ACCENT}
+            strokeWidth="6"
+            strokeDasharray="283"
+            strokeDashoffset={circleOffset}
+            strokeLinecap="round"
+            transform="rotate(-90 50 50)"
+          />
+        </svg>
+      )}
 
       <div
         style={{
@@ -729,7 +798,7 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
             height: 14,
             width: `${barWidth}%`,
             maxWidth: 640,
-            backgroundColor: ACCENT,
+            backgroundColor: variant === 2 ? "#FFFFFF" : ACCENT,
             margin: "32px auto",
             borderRadius: 4,
           }}
@@ -834,12 +903,14 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 4 : LIST POINT ----------
+// ---------- Scène 4 : LIST POINT (alternance bleu marine / corail) ----------
 const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
   const { frame, enter, progress, breathe, floatY, shimmerX } = useSceneMotion(
     scene.duration
   );
   const bob = Math.sin(frame / 7) * 7;
+  const numVal = parseInt(String(scene.number || "1"), 10);
+  const isCoral = !isNaN(numVal) && numVal % 2 === 0;
 
   return (
     <AbsoluteFill
@@ -855,28 +926,28 @@ const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
         style={{
           position: "relative",
           transform: `translateY(${(1 - enter) * 40 + floatY}px) scale(${breathe})`,
-          backgroundColor: "rgba(11,19,43,0.92)",
-          border: "2px solid rgba(255,255,255,0.2)",
-          borderLeft: `14px solid ${ACCENT}`,
+          backgroundColor: isCoral ? ACCENT : "rgba(11,19,43,0.92)",
+          border: isCoral ? "none" : "2px solid rgba(255,255,255,0.2)",
+          borderLeft: isCoral ? `14px solid ${BG}` : `14px solid ${ACCENT}`,
           borderRadius: 24,
           padding: "50px 44px",
           overflow: "hidden",
         }}
       >
-        <CardTimerBar progress={progress} />
+        <CardTimerBar progress={progress} color={isCoral ? BG : ACCENT} />
         <ShimmerOverlay x={shimmerX} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ color: ACCENT, fontSize: 120, fontWeight: 900, lineHeight: 1 }}>
+          <div style={{ color: isCoral ? BG : ACCENT, fontSize: 120, fontWeight: 900, lineHeight: 1 }}>
             {scene.number || "01"}
           </div>
           <div style={{ transform: `translateY(${bob}px)` }}>
             <PixelLlama size={94} />
           </div>
         </div>
-        <div style={{ color: "#FFFFFF", fontSize: 68, fontWeight: 900, marginTop: 22, lineHeight: 1.08, textTransform: "uppercase" }}>
+        <div style={{ color: isCoral ? BG : "#FFFFFF", fontSize: 68, fontWeight: 900, marginTop: 22, lineHeight: 1.08, textTransform: "uppercase" }}>
           {scene.title}
         </div>
-        <div style={{ color: "#CBD5E1", fontSize: 44, fontWeight: 700, marginTop: 22, lineHeight: 1.28 }}>
+        <div style={{ color: isCoral ? BG : "#CBD5E1", fontSize: 44, fontWeight: 700, marginTop: 22, lineHeight: 1.28, opacity: isCoral ? 0.9 : 1 }}>
           {scene.body}
         </div>
       </div>
@@ -935,7 +1006,7 @@ const PressCardScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 6 : TIMELINE (avec focus progressif qui bouge) ----------
+// ---------- Scène 6 : TIMELINE (focus progressif) ----------
 const TimelineScene: React.FC<{ scene: any }> = ({ scene }) => {
   const { frame, progress, floatY, shimmerX } = useSceneMotion(scene.duration);
   const steps = scene.steps || [];
@@ -1067,20 +1138,13 @@ const QuoteScene: React.FC<{ scene: any }> = ({ scene }) => {
 
 // ---------- Scène 8 : VISUAL ----------
 const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
-  const { frame, totalFrames, progress } = useSceneMotion(scene.duration);
+  const { frame, totalFrames } = useSceneMotion(scene.duration);
   const scale = interpolate(frame, [0, totalFrames], [1.18, 1.28], {
     extrapolateRight: "clamp",
   });
 
   if (!scene.imageFile) {
-    return (
-      <RichFallbackCard
-        variant={scene.fallbackVariant ?? 0}
-        keyword={scene.keyword}
-        progress={progress}
-        frame={frame}
-      />
-    );
+    return <SubtleSceneBackdrop imageFile={scene.bgImageFile} />;
   }
 
   return (
@@ -1177,7 +1241,7 @@ const OutroScene: React.FC = () => {
   );
 };
 
-// ---------- Assemblage Principal ----------
+// ---------- Assemblage Principal (avec SFX automatiques) ----------
 export const MainVideo: React.FC = () => {
   const scenes = data.scenes || [];
   const lastEnd =
@@ -1192,11 +1256,33 @@ export const MainVideo: React.FC = () => {
       {scenes.map((scene: any, idx: number) => {
         const from = Math.round(scene.start * FPS);
         const durationInFrames = Math.max(Math.round(scene.duration * FPS), 1);
+        const isSidekick = scene.type === "question" || scene.speaker === "sidekick";
+        const usePop =
+          scene.type === "big_stat" ||
+          scene.type === "press_card" ||
+          scene.type === "list_point";
 
         return (
           <Sequence key={idx} from={from} durationInFrames={durationInFrames}>
+            {/* Voix principale ou féminine */}
             <Audio src={staticFile(scene.audioFile)} />
+
+            {/* Micro sound effects adaptés au type de scène */}
+            {idx > 0 && (
+              <Audio
+                src={staticFile(
+                  isSidekick
+                    ? "sfx_question.wav"
+                    : usePop
+                    ? "sfx_pop.wav"
+                    : "sfx_whoosh.wav"
+                )}
+                volume={isSidekick ? 0.55 : 0.4}
+              />
+            )}
+
             {scene.type === "hook" && <HookScene scene={scene} />}
+            {scene.type === "question" && <QuestionScene scene={scene} />}
             {scene.type === "big_stat" && <BigStatScene scene={scene} />}
             {scene.type === "comparison" && <ComparisonScene scene={scene} />}
             {scene.type === "list_point" && <ListPointScene scene={scene} />}
@@ -1204,7 +1290,7 @@ export const MainVideo: React.FC = () => {
             {scene.type === "timeline" && <TimelineScene scene={scene} />}
             {scene.type === "quote" && <QuoteScene scene={scene} />}
             {scene.type === "visual" && <VisualScene scene={scene} />}
-            <Subtitles words={scene.words} />
+            <Subtitles words={scene.words} isSidekick={isSidekick} />
           </Sequence>
         );
       })}
