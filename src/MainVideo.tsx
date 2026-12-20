@@ -21,6 +21,11 @@ const TICKER =
   "GEOPOLITICS • TECH POWER • SUPPLY CHAIN • DATA BRIEF • 2026";
 const FPS = 30;
 
+// Marges de sécurité pour TikTok / Instagram Reels / YouTube Shorts
+const SAFE_SIDE = 84;
+const SAFE_TOP = 150;
+const SAFE_BOTTOM = 320;
+
 // ---------- Mascotte Lama principale (Expert) ----------
 const PixelLlama: React.FC<{ size?: number; blink?: boolean }> = ({
   size = 64,
@@ -87,7 +92,7 @@ const useSceneMotion = (durationSec: number) => {
     config: { damping: 14, stiffness: 180 },
   });
   const progress = Math.min(frame / totalFrames, 1);
-  const breathe = 1 + Math.sin(frame / 14) * 0.015;
+  const breathe = 1 + Math.sin(frame / 14) * 0.012;
   const floatY = Math.sin(frame / 12) * 5;
   const shimmerX = interpolate(frame % 75, [0, 75], [-120, 220]);
   return { frame, totalFrames, enter, progress, breathe, floatY, shimmerX };
@@ -237,11 +242,11 @@ const HyperHudBackground: React.FC = () => {
   );
 };
 
-// ---------- Fond image flouté (zoom anti-watermark) ----------
+// ---------- Fond image flouté (zoom léger pour éviter l'effet rogné) ----------
 const SubtleSceneBackdrop: React.FC<{ imageFile?: string }> = ({ imageFile }) => {
   const frame = useCurrentFrame();
   if (!imageFile) return null;
-  const scale = interpolate(frame, [0, 240], [1.18, 1.28], {
+  const scale = interpolate(frame, [0, 240], [1.04, 1.1], {
     extrapolateRight: "clamp",
   });
 
@@ -300,9 +305,9 @@ const BrandFrame: React.FC = () => {
       <div
         style={{
           position: "absolute",
-          top: 44,
-          left: 48,
-          right: 48,
+          top: 72,
+          left: SAFE_SIDE,
+          right: SAFE_SIDE,
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
@@ -313,21 +318,21 @@ const BrandFrame: React.FC = () => {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 12,
+            gap: 10,
             backgroundColor: "rgba(11,19,43,0.95)",
             border: `2px solid ${ACCENT}`,
-            padding: "8px 20px 8px 12px",
+            padding: "8px 18px 8px 12px",
             borderRadius: 12,
           }}
         >
           <div style={{ transform: `translateY(${bob}px)` }}>
-            <PixelLlama size={42} blink={isBlinking} />
+            <PixelLlama size={38} blink={isBlinking} />
           </div>
           <span
             style={{
               color: "#FFFFFF",
               fontWeight: 900,
-              fontSize: 28,
+              fontSize: 24,
               letterSpacing: 3,
             }}
           >
@@ -335,14 +340,14 @@ const BrandFrame: React.FC = () => {
           </span>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <div
             style={{
               backgroundColor: "rgba(255,255,255,0.12)",
               color: "#FFFFFF",
               fontWeight: 800,
-              fontSize: 18,
-              padding: "8px 14px",
+              fontSize: 16,
+              padding: "8px 12px",
               borderRadius: 8,
               display: "flex",
               alignItems: "center",
@@ -351,8 +356,8 @@ const BrandFrame: React.FC = () => {
           >
             <span
               style={{
-                width: 10,
-                height: 10,
+                width: 9,
+                height: 9,
                 borderRadius: "50%",
                 backgroundColor: "#22C55E",
               }}
@@ -364,8 +369,8 @@ const BrandFrame: React.FC = () => {
               backgroundColor: ACCENT,
               color: BG,
               fontWeight: 900,
-              fontSize: 22,
-              padding: "10px 20px",
+              fontSize: 19,
+              padding: "9px 16px",
               borderRadius: 8,
               letterSpacing: 1.5,
               textTransform: "uppercase",
@@ -408,7 +413,7 @@ const BrandFrame: React.FC = () => {
   );
 };
 
-// ---------- Sous-titres dynamiques mot à mot ----------
+// ---------- Sous-titres dynamiques mot à mot (remontés au-dessus de la description) ----------
 const Subtitles: React.FC<{ words: any[]; isSidekick?: boolean }> = ({
   words,
   isSidekick = false,
@@ -430,13 +435,13 @@ const Subtitles: React.FC<{ words: any[]; isSidekick?: boolean }> = ({
     <div
       style={{
         position: "absolute",
-        bottom: 126,
-        left: 48,
-        right: 48,
+        bottom: 310,
+        left: SAFE_SIDE,
+        right: SAFE_SIDE,
         display: "flex",
         flexWrap: "wrap",
         justifyContent: "center",
-        gap: 14,
+        gap: 12,
         zIndex: 40,
         fontFamily: "Inter, Arial, sans-serif",
       }}
@@ -447,16 +452,16 @@ const Subtitles: React.FC<{ words: any[]; isSidekick?: boolean }> = ({
           <span
             key={`${chunkStart}-${i}`}
             style={{
-              fontSize: 58,
+              fontSize: 50,
               fontWeight: 900,
               textTransform: "uppercase",
               color: isCurrent ? BG : "#FFFFFF",
               backgroundColor: isCurrent ? highlightColor : "rgba(11,19,43,0.94)",
-              padding: "8px 18px",
+              padding: "8px 16px",
               borderRadius: 10,
               lineHeight: 1.12,
               border: isCurrent ? "none" : "2px solid rgba(255,255,255,0.2)",
-              transform: isCurrent ? "scale(1.09)" : "scale(1)",
+              transform: isCurrent ? "scale(1.08)" : "scale(1)",
             }}
           >
             {w.word}
@@ -479,7 +484,7 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
       style={{
         justifyContent: "center",
         alignItems: "center",
-        padding: 52,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM}px ${SAFE_SIDE}px`,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
@@ -503,7 +508,7 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
             backgroundColor: "#FFFFFF",
             color: BG,
             borderRadius: 28,
-            padding: "46px 44px",
+            padding: "42px 38px",
             boxShadow: "0 24px 60px rgba(0,0,0,0.45)",
             border: "6px solid #38BDF8",
             transform: `scale(${enter * breathe})`,
@@ -516,11 +521,11 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
               display: "inline-block",
               backgroundColor: "#38BDF8",
               color: BG,
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: 900,
-              padding: "6px 18px",
+              padding: "6px 16px",
               borderRadius: 8,
-              marginBottom: 22,
+              marginBottom: 20,
               textTransform: "uppercase",
               letterSpacing: 2,
             }}
@@ -529,9 +534,9 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
           </div>
           <div
             style={{
-              fontSize: 64,
+              fontSize: 56,
               fontWeight: 900,
-              lineHeight: 1.1,
+              lineHeight: 1.12,
               color: BG,
             }}
           >
@@ -543,7 +548,7 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
           style={{
             width: 0,
             height: 0,
-            marginRight: 95,
+            marginRight: 88,
             marginTop: -22,
             borderLeft: "22px solid transparent",
             borderRight: "22px solid transparent",
@@ -555,8 +560,8 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 18,
-            marginRight: 16,
+            gap: 16,
+            marginRight: 12,
             transform: `translateY(${bob}px)`,
           }}
         >
@@ -565,16 +570,16 @@ const QuestionScene: React.FC<{ scene: any }> = ({ scene }) => {
               backgroundColor: "rgba(11,19,43,0.92)",
               color: "#38BDF8",
               border: "2px solid #38BDF8",
-              fontSize: 24,
+              fontSize: 22,
               fontWeight: 900,
-              padding: "8px 18px",
+              padding: "8px 16px",
               borderRadius: 10,
               letterSpacing: 2,
             }}
           >
             WAIT A SEC...
           </div>
-          <SidekickLlama size={126} />
+          <SidekickLlama size={114} />
         </div>
       </div>
     </AbsoluteFill>
@@ -593,7 +598,7 @@ const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
       style={{
         justifyContent: "center",
         alignItems: "center",
-        padding: 52,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM}px ${SAFE_SIDE}px`,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
@@ -608,22 +613,22 @@ const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
           width: "100%",
           backgroundColor: "rgba(11,19,43,0.88)",
           border: "2px solid rgba(255,255,255,0.2)",
-          borderLeft: `16px solid ${ACCENT}`,
+          borderLeft: `14px solid ${ACCENT}`,
           borderRadius: 24,
-          padding: 52,
+          padding: 46,
           overflow: "hidden",
         }}
       >
         <CardTimerBar progress={progress} />
         <ShimmerOverlay x={shimmerX} />
-        <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 30 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 26 }}>
           <div
             style={{
               backgroundColor: ACCENT,
               color: BG,
-              fontSize: 32,
+              fontSize: 28,
               fontWeight: 900,
-              padding: "10px 26px",
+              padding: "9px 22px",
               borderRadius: 8,
               textTransform: "uppercase",
               letterSpacing: 2,
@@ -632,15 +637,15 @@ const HookScene: React.FC<{ scene: any }> = ({ scene }) => {
             {scene.tag || "BREAKING"}
           </div>
           <div style={{ transform: `translateY(${bob}px)` }}>
-            <PixelLlama size={80} />
+            <PixelLlama size={72} />
           </div>
         </div>
         <h1
           style={{
             color: "#FFFFFF",
-            fontSize: 94,
+            fontSize: 78,
             fontWeight: 900,
-            lineHeight: 1.03,
+            lineHeight: 1.05,
             margin: 0,
             textTransform: "uppercase",
           }}
@@ -672,7 +677,7 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
       style={{
         justifyContent: "center",
         alignItems: "center",
-        padding: 52,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM}px ${SAFE_SIDE}px`,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
@@ -682,14 +687,14 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
         <div
           style={{
             position: "absolute",
-            bottom: 350,
-            left: 68,
-            right: 68,
-            height: 250,
+            bottom: 480,
+            left: SAFE_SIDE + 16,
+            right: SAFE_SIDE + 16,
+            height: 220,
             display: "flex",
             alignItems: "flex-end",
             justifyContent: "space-between",
-            gap: 16,
+            gap: 14,
             opacity: 0.34,
           }}
         >
@@ -716,10 +721,10 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
 
       {variant === 1 && (
         <svg
-          width="520"
-          height="520"
+          width="480"
+          height="480"
           viewBox="0 0 100 100"
-          style={{ position: "absolute", opacity: 0.25 }}
+          style={{ position: "absolute", opacity: 0.25, marginBottom: 140 }}
         >
           <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="6" />
           <circle
@@ -746,7 +751,7 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
           backgroundColor: "rgba(11,19,43,0.9)",
           border: "2px solid rgba(255,255,255,0.2)",
           borderRadius: 26,
-          padding: "56px 36px",
+          padding: "50px 32px",
           overflow: "hidden",
         }}
       >
@@ -758,11 +763,11 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
               display: "inline-block",
               backgroundColor: "rgba(255,122,89,0.2)",
               color: ACCENT,
-              fontSize: 26,
+              fontSize: 24,
               fontWeight: 900,
-              padding: "6px 18px",
+              padding: "6px 16px",
               borderRadius: 8,
-              marginBottom: 22,
+              marginBottom: 20,
               textTransform: "uppercase",
               letterSpacing: 2,
             }}
@@ -773,7 +778,7 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
         <div
           style={{
             color: ACCENT,
-            fontSize: 164,
+            fontSize: 144,
             fontWeight: 900,
             lineHeight: 0.98,
             letterSpacing: -4,
@@ -783,20 +788,20 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
         </div>
         <div
           style={{
-            height: 14,
+            height: 12,
             width: `${barWidth}%`,
-            maxWidth: 640,
+            maxWidth: 560,
             backgroundColor: variant === 2 ? "#FFFFFF" : ACCENT,
-            margin: "32px auto",
+            margin: "28px auto",
             borderRadius: 4,
           }}
         />
         <div
           style={{
             color: "#FFFFFF",
-            fontSize: 52,
+            fontSize: 44,
             fontWeight: 900,
-            lineHeight: 1.16,
+            lineHeight: 1.18,
             textTransform: "uppercase",
           }}
         >
@@ -810,8 +815,8 @@ const BigStatScene: React.FC<{ scene: any }> = ({ scene }) => {
 // ---------- Scène 3 : COMPARISON ----------
 const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
   const { frame, floatY, shimmerX } = useSceneMotion(scene.duration);
-  const leftX = interpolate(frame, [0, 12], [-340, 0], { extrapolateRight: "clamp" });
-  const rightX = interpolate(frame, [3, 15], [340, 0], { extrapolateRight: "clamp" });
+  const leftX = interpolate(frame, [0, 12], [-300, 0], { extrapolateRight: "clamp" });
+  const rightX = interpolate(frame, [3, 15], [300, 0], { extrapolateRight: "clamp" });
   const fillLeft = interpolate(frame, [4, 24], [0, 72], { extrapolateRight: "clamp" });
   const fillRight = interpolate(frame, [8, 28], [0, 96], { extrapolateRight: "clamp" });
   const vsScale = 1 + Math.sin(frame / 6) * 0.1;
@@ -820,8 +825,8 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
     <AbsoluteFill
       style={{
         justifyContent: "center",
-        padding: 52,
-        gap: 30,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM}px ${SAFE_SIDE}px`,
+        gap: 24,
         fontFamily: "Inter, Arial, sans-serif",
         transform: `translateY(${floatY}px)`,
       }}
@@ -834,20 +839,20 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
           transform: `translateX(${leftX}px)`,
           backgroundColor: "rgba(11,19,43,0.92)",
           border: "2px solid rgba(255,255,255,0.22)",
-          borderLeft: "16px solid #FFFFFF",
-          padding: "46px 40px",
+          borderLeft: "14px solid #FFFFFF",
+          padding: "40px 36px",
           borderRadius: 20,
           overflow: "hidden",
         }}
       >
         <ShimmerOverlay x={shimmerX} />
-        <div style={{ color: "#CBD5E1", fontSize: 30, fontWeight: 800, textTransform: "uppercase" }}>
+        <div style={{ color: "#CBD5E1", fontSize: 26, fontWeight: 800, textTransform: "uppercase" }}>
           {scene.leftLabel}
         </div>
-        <div style={{ color: "#FFFFFF", fontSize: 70, fontWeight: 900, marginTop: 10 }}>
+        <div style={{ color: "#FFFFFF", fontSize: 60, fontWeight: 900, marginTop: 10 }}>
           {scene.leftValue}
         </div>
-        <div style={{ marginTop: 22, height: 14, width: "100%", backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 7, overflow: "hidden" }}>
+        <div style={{ marginTop: 20, height: 12, width: "100%", backgroundColor: "rgba(255,255,255,0.14)", borderRadius: 6, overflow: "hidden" }}>
           <div style={{ width: `${fillLeft}%`, height: "100%", backgroundColor: "#FFFFFF" }} />
         </div>
       </div>
@@ -858,7 +863,7 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
           textAlign: "center",
           color: ACCENT,
           fontWeight: 900,
-          fontSize: 52,
+          fontSize: 44,
           letterSpacing: 6,
           transform: `scale(${vsScale})`,
         }}
@@ -871,19 +876,19 @@ const ComparisonScene: React.FC<{ scene: any }> = ({ scene }) => {
           position: "relative",
           transform: `translateX(${rightX}px)`,
           backgroundColor: ACCENT,
-          padding: "46px 40px",
+          padding: "40px 36px",
           borderRadius: 20,
           overflow: "hidden",
         }}
       >
         <ShimmerOverlay x={shimmerX} />
-        <div style={{ color: BG, fontSize: 30, fontWeight: 800, textTransform: "uppercase", opacity: 0.85 }}>
+        <div style={{ color: BG, fontSize: 26, fontWeight: 800, textTransform: "uppercase", opacity: 0.85 }}>
           {scene.rightLabel}
         </div>
-        <div style={{ color: BG, fontSize: 70, fontWeight: 900, marginTop: 10 }}>
+        <div style={{ color: BG, fontSize: 60, fontWeight: 900, marginTop: 10 }}>
           {scene.rightValue}
         </div>
-        <div style={{ marginTop: 22, height: 14, width: "100%", backgroundColor: "rgba(11,19,43,0.2)", borderRadius: 7, overflow: "hidden" }}>
+        <div style={{ marginTop: 20, height: 12, width: "100%", backgroundColor: "rgba(11,19,43,0.2)", borderRadius: 6, overflow: "hidden" }}>
           <div style={{ width: `${fillRight}%`, height: "100%", backgroundColor: BG }} />
         </div>
       </div>
@@ -904,7 +909,7 @@ const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
     <AbsoluteFill
       style={{
         justifyContent: "center",
-        padding: 52,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM}px ${SAFE_SIDE}px`,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
@@ -918,24 +923,24 @@ const ListPointScene: React.FC<{ scene: any }> = ({ scene }) => {
           border: isCoral ? "none" : "2px solid rgba(255,255,255,0.2)",
           borderLeft: isCoral ? `14px solid ${BG}` : `14px solid ${ACCENT}`,
           borderRadius: 24,
-          padding: "50px 44px",
+          padding: "44px 38px",
           overflow: "hidden",
         }}
       >
         <CardTimerBar progress={progress} color={isCoral ? BG : ACCENT} />
         <ShimmerOverlay x={shimmerX} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ color: isCoral ? BG : ACCENT, fontSize: 120, fontWeight: 900, lineHeight: 1 }}>
+          <div style={{ color: isCoral ? BG : ACCENT, fontSize: 104, fontWeight: 900, lineHeight: 1 }}>
             {scene.number || "01"}
           </div>
           <div style={{ transform: `translateY(${bob}px)` }}>
-            <PixelLlama size={94} />
+            <PixelLlama size={84} />
           </div>
         </div>
-        <div style={{ color: isCoral ? BG : "#FFFFFF", fontSize: 68, fontWeight: 900, marginTop: 22, lineHeight: 1.08, textTransform: "uppercase" }}>
+        <div style={{ color: isCoral ? BG : "#FFFFFF", fontSize: 58, fontWeight: 900, marginTop: 20, lineHeight: 1.08, textTransform: "uppercase" }}>
           {scene.title}
         </div>
-        <div style={{ color: isCoral ? BG : "#CBD5E1", fontSize: 44, fontWeight: 700, marginTop: 22, lineHeight: 1.28, opacity: isCoral ? 0.9 : 1 }}>
+        <div style={{ color: isCoral ? BG : "#CBD5E1", fontSize: 38, fontWeight: 700, marginTop: 20, lineHeight: 1.28, opacity: isCoral ? 0.9 : 1 }}>
           {scene.body}
         </div>
       </div>
@@ -954,7 +959,7 @@ const PressCardScene: React.FC<{ scene: any }> = ({ scene }) => {
     <AbsoluteFill
       style={{
         justifyContent: "center",
-        padding: 52,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM}px ${SAFE_SIDE}px`,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
@@ -967,25 +972,25 @@ const PressCardScene: React.FC<{ scene: any }> = ({ scene }) => {
           backgroundColor: "#F8FAFC",
           color: BG,
           borderRadius: 20,
-          padding: 46,
+          padding: 40,
           boxShadow: "0 24px 60px rgba(0,0,0,0.45)",
-          borderTop: `16px solid ${ACCENT}`,
+          borderTop: `14px solid ${ACCENT}`,
           overflow: "hidden",
         }}
       >
         <CardTimerBar progress={progress} color={BG} />
         <ShimmerOverlay x={shimmerX} />
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "3px solid #E2E8F0", paddingBottom: 18, marginBottom: 24 }}>
-          <span style={{ fontSize: 28, fontWeight: 900, textTransform: "uppercase", letterSpacing: 2, color: ACCENT }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "3px solid #E2E8F0", paddingBottom: 16, marginBottom: 22 }}>
+          <span style={{ fontSize: 24, fontWeight: 900, textTransform: "uppercase", letterSpacing: 2, color: ACCENT }}>
             {scene.source || "PRESS BRIEF"}
           </span>
-          <span style={{ fontSize: 24, fontWeight: 700, color: "#64748B" }}>REPORT</span>
+          <span style={{ fontSize: 22, fontWeight: 700, color: "#64748B" }}>REPORT</span>
         </div>
-        <div style={{ fontSize: 56, fontWeight: 900, lineHeight: 1.12, marginBottom: 28 }}>
+        <div style={{ fontSize: 48, fontWeight: 900, lineHeight: 1.14, marginBottom: 24 }}>
           {scene.headline}
         </div>
         {scene.highlight && (
-          <div style={{ display: "inline-block", backgroundColor: BG, color: ACCENT, fontSize: 36, fontWeight: 900, padding: "12px 24px", borderRadius: 10, textTransform: "uppercase" }}>
+          <div style={{ display: "inline-block", backgroundColor: BG, color: ACCENT, fontSize: 32, fontWeight: 900, padding: "10px 20px", borderRadius: 10, textTransform: "uppercase" }}>
             {scene.highlight}
           </div>
         )}
@@ -1007,7 +1012,7 @@ const TimelineScene: React.FC<{ scene: any }> = ({ scene }) => {
     <AbsoluteFill
       style={{
         justifyContent: "center",
-        padding: 52,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM}px ${SAFE_SIDE}px`,
         fontFamily: "Inter, Arial, sans-serif",
         transform: `translateY(${floatY}px)`,
       }}
@@ -1020,17 +1025,17 @@ const TimelineScene: React.FC<{ scene: any }> = ({ scene }) => {
           backgroundColor: "rgba(11,19,43,0.92)",
           border: "2px solid rgba(255,255,255,0.2)",
           borderRadius: 24,
-          padding: 46,
+          padding: 40,
           overflow: "hidden",
         }}
       >
         <CardTimerBar progress={progress} />
         <ShimmerOverlay x={shimmerX} />
-        <div style={{ color: ACCENT, fontSize: 42, fontWeight: 900, textTransform: "uppercase", marginBottom: 34, letterSpacing: 2 }}>
+        <div style={{ color: ACCENT, fontSize: 36, fontWeight: 900, textTransform: "uppercase", marginBottom: 28, letterSpacing: 2 }}>
           {scene.title || "TIMELINE"}
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           {steps.map((step: any, i: number) => {
             const s = spring({ frame: Math.max(0, frame - i * 8), fps: FPS, config: { damping: 14 } });
             const isActive = i === activeStep;
@@ -1040,30 +1045,30 @@ const TimelineScene: React.FC<{ scene: any }> = ({ scene }) => {
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 24,
+                  gap: 20,
                   opacity: isActive ? 1 : 0.55,
-                  transform: `translateX(${(1 - s) * -30}px) scale(${isActive ? 1.04 : 1})`,
+                  transform: `translateX(${(1 - s) * -26}px) scale(${isActive ? 1.03 : 1})`,
                   backgroundColor: isActive ? "rgba(255,122,89,0.14)" : "transparent",
-                  padding: "14px 16px",
+                  padding: "12px 14px",
                   borderRadius: 14,
                   borderLeft: isActive ? `6px solid ${ACCENT}` : "6px solid transparent",
                 }}
               >
                 <div
                   style={{
-                    minWidth: 132,
+                    minWidth: 118,
                     backgroundColor: isActive ? ACCENT : "#FFFFFF",
                     color: BG,
-                    fontSize: 34,
+                    fontSize: 30,
                     fontWeight: 900,
-                    padding: "10px 18px",
+                    padding: "8px 14px",
                     borderRadius: 10,
                     textAlign: "center",
                   }}
                 >
                   {step.year}
                 </div>
-                <div style={{ color: "#FFFFFF", fontSize: 36, fontWeight: 700, lineHeight: 1.2 }}>
+                <div style={{ color: "#FFFFFF", fontSize: 32, fontWeight: 700, lineHeight: 1.2 }}>
                   {step.text}
                 </div>
               </div>
@@ -1086,7 +1091,7 @@ const QuoteScene: React.FC<{ scene: any }> = ({ scene }) => {
     <AbsoluteFill
       style={{
         justifyContent: "center",
-        padding: 54,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM}px ${SAFE_SIDE}px`,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
@@ -1097,26 +1102,26 @@ const QuoteScene: React.FC<{ scene: any }> = ({ scene }) => {
           position: "relative",
           transform: `translateY(${floatY}px) scale(${enter * breathe})`,
           backgroundColor: "rgba(11,19,43,0.92)",
-          borderLeft: `16px solid ${ACCENT}`,
+          borderLeft: `14px solid ${ACCENT}`,
           borderRadius: 24,
-          padding: 54,
+          padding: 46,
           overflow: "hidden",
         }}
       >
         <CardTimerBar progress={progress} />
         <ShimmerOverlay x={shimmerX} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-          <div style={{ color: ACCENT, fontSize: 120, fontWeight: 900, lineHeight: 0.6, marginBottom: 24 }}>
+          <div style={{ color: ACCENT, fontSize: 104, fontWeight: 900, lineHeight: 0.6, marginBottom: 20 }}>
             “
           </div>
           <div style={{ transform: `translateY(${bob}px)` }}>
-            <PixelLlama size={68} />
+            <PixelLlama size={62} />
           </div>
         </div>
-        <div style={{ color: "#FFFFFF", fontSize: 56, fontWeight: 900, lineHeight: 1.18, marginBottom: 30 }}>
+        <div style={{ color: "#FFFFFF", fontSize: 48, fontWeight: 900, lineHeight: 1.18, marginBottom: 26 }}>
           {scene.text}
         </div>
-        <div style={{ color: ACCENT, fontSize: 30, fontWeight: 800, textTransform: "uppercase", letterSpacing: 2 }}>
+        <div style={{ color: ACCENT, fontSize: 26, fontWeight: 800, textTransform: "uppercase", letterSpacing: 2 }}>
           — {scene.author || MEDIA}
         </div>
       </div>
@@ -1124,10 +1129,10 @@ const QuoteScene: React.FC<{ scene: any }> = ({ scene }) => {
   );
 };
 
-// ---------- Scène 8 : VISUAL ----------
+// ---------- Scène 8 : VISUAL (zoom réduit pour éviter l'image trop serrée) ----------
 const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
   const { frame, totalFrames } = useSceneMotion(scene.duration);
-  const scale = interpolate(frame, [0, totalFrames], [1.18, 1.28], {
+  const scale = interpolate(frame, [0, totalFrames], [1.05, 1.11], {
     extrapolateRight: "clamp",
   });
 
@@ -1144,7 +1149,7 @@ const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
           height: "100%",
           objectFit: "cover",
           transform: `scale(${scale})`,
-          filter: "brightness(0.8) contrast(1.1)",
+          filter: "brightness(0.82) contrast(1.08)",
         }}
       />
       <AbsoluteFill
@@ -1157,14 +1162,14 @@ const VisualScene: React.FC<{ scene: any }> = ({ scene }) => {
         <div
           style={{
             position: "absolute",
-            top: 200,
-            left: 48,
+            top: 220,
+            left: SAFE_SIDE,
             backgroundColor: ACCENT,
             color: BG,
             fontFamily: "Inter, Arial, sans-serif",
-            fontSize: 44,
+            fontSize: 38,
             fontWeight: 900,
-            padding: "12px 28px",
+            padding: "10px 24px",
             borderRadius: 10,
             textTransform: "uppercase",
             letterSpacing: 2,
@@ -1190,7 +1195,7 @@ const OutroScene: React.FC = () => {
       style={{
         justifyContent: "center",
         alignItems: "center",
-        padding: 58,
+        padding: `${SAFE_TOP}px ${SAFE_SIDE}px ${SAFE_BOTTOM - 80}px ${SAFE_SIDE}px`,
         fontFamily: "Inter, Arial, sans-serif",
       }}
     >
@@ -1202,16 +1207,16 @@ const OutroScene: React.FC = () => {
           color: BG,
           border: `6px solid ${ACCENT}`,
           borderRadius: 28,
-          padding: "30px 38px",
+          padding: "26px 34px",
           textAlign: "center",
-          marginBottom: 14,
+          marginBottom: 12,
           boxShadow: "0 20px 50px rgba(0,0,0,0.45)",
-          maxWidth: "92%",
+          maxWidth: "94%",
         }}
       >
         <div
           style={{
-            fontSize: 46,
+            fontSize: 40,
             fontWeight: 900,
             lineHeight: 1.12,
             textTransform: "uppercase",
@@ -1234,17 +1239,17 @@ const OutroScene: React.FC = () => {
       />
 
       {/* Lama en gros plan */}
-      <div style={{ transform: `translateY(${bob}px) scale(${enter})`, marginBottom: 18 }}>
-        <PixelLlama size={260} blink={isBlinking} />
+      <div style={{ transform: `translateY(${bob}px) scale(${enter})`, marginBottom: 14 }}>
+        <PixelLlama size={230} blink={isBlinking} />
       </div>
 
-      <div style={{ color: ACCENT, fontSize: 90, fontWeight: 900, letterSpacing: 6, marginBottom: 38 }}>
+      <div style={{ color: ACCENT, fontSize: 78, fontWeight: 900, letterSpacing: 6, marginBottom: 32 }}>
         {MEDIA}
       </div>
 
       {sources.length > 0 && (
-        <div style={{ width: "100%", backgroundColor: "rgba(255,255,255,0.08)", padding: 30, borderRadius: 18, borderTop: `6px solid ${ACCENT}` }}>
-          <div style={{ color: ACCENT, fontSize: 26, fontWeight: 900, letterSpacing: 2, marginBottom: 14 }}>
+        <div style={{ width: "100%", backgroundColor: "rgba(255,255,255,0.08)", padding: 26, borderRadius: 18, borderTop: `6px solid ${ACCENT}` }}>
+          <div style={{ color: ACCENT, fontSize: 22, fontWeight: 900, letterSpacing: 2, marginBottom: 12 }}>
             SOURCES
           </div>
           {sources.map((s: any, idx: number) => {
@@ -1254,9 +1259,9 @@ const OutroScene: React.FC = () => {
                 key={idx}
                 style={{
                   color: "#E2E8F0",
-                  fontSize: 24,
+                  fontSize: 22,
                   fontWeight: 700,
-                  marginBottom: 10,
+                  marginBottom: 8,
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
